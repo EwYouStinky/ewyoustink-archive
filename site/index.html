@@ -28,6 +28,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--base);color:var(
 #f-sfx{left:1.1%;display:flex;align-items:center;gap:.5em}
 #f-sfx svg{width:1.3em;height:1.3em}
 #f-sfx .waves{opacity:0;transition:opacity .3s}#f-sfx[aria-pressed="true"] .waves{opacity:1}
+#f-insp{right:7.6%;color:var(--mute)}#f-insp:hover,#f-insp:focus-visible{color:var(--txt)}
 #f-hub{left:29.1%}#f-name{left:50%;transform:translateX(-50%)}#f-copy{left:68.8%}
 #pal{position:fixed;right:1%;bottom:2.1%;z-index:4;list-style:none;margin:0;padding:0;text-align:right;font-size:max(8px,.66vw);line-height:1.18;letter-spacing:.04em;text-transform:uppercase}
 #pal button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--txt);background:none;border:0;padding:0;cursor:pointer;opacity:.6}
@@ -36,7 +37,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--base);color:var(
 #title{left:29%;top:85.7%;transform:translateY(-50%);width:62vw;font-size:2vw;font-weight:400;letter-spacing:.02em;text-transform:uppercase;overflow-wrap:anywhere;white-space:normal;margin:0;line-height:1.12;transition:opacity .4s;pointer-events:none}
 #rule{left:57.1%;top:89.7%;width:13.8%;height:1px;background:rgba(231,228,238,.5);transition:opacity .4s;pointer-events:none}
 #tick{position:absolute;top:-3px;left:0;width:1px;height:7px;background:var(--txt);transition:left .6s cubic-bezier(.16,1,.3,1)}
-.lab{left:0;top:0;transform-origin:0 100%;font-size:max(8px,.62vw);letter-spacing:.06em;color:rgba(231,228,238,.62);text-transform:uppercase;white-space:nowrap;pointer-events:none;will-change:transform;z-index:2;transition:opacity .3s}
+.lab{left:0;top:0;transform-origin:0 100%;box-sizing:border-box;font-size:max(9px,.66vw);font-weight:500;line-height:1.25;letter-spacing:.04em;background:#e7e4ee;color:#0f0e14;padding:.5em .95em;border-radius:1.15em;text-transform:uppercase;overflow-wrap:anywhere;pointer-events:none;will-change:transform;z-index:2;transition:opacity .3s}
 body.grid #title,body.grid #rule,body.grid #cross{opacity:0;pointer-events:none}
 #toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);z-index:9;background:rgba(15,14,20,.88);border:1px solid rgba(231,228,238,.4);padding:14px 22px;font-size:max(11px,.9vw);letter-spacing:.06em;text-transform:uppercase;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -77,7 +78,7 @@ body.grid #title,body.grid #rule,body.grid #cross{opacity:0;pointer-events:none}
 #fb button[aria-pressed="true"]::before{content:"\25AA "}
 #fb button:focus-visible,#fb input:focus-visible,#fb select:focus-visible{outline:1px solid var(--txt);outline-offset:4px}
 #fb label{display:flex;gap:.6em;align-items:center;color:var(--mute)}
-#fb input,#fb select{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--txt);background:transparent;border:0;border-bottom:1px solid rgba(231,228,238,.5);border-radius:0;padding:2px 0;width:9em}
+#fb input,#fb select{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--txt);background:transparent;border:0;border-bottom:1px solid rgba(231,228,238,.5);border-radius:0;padding:2px 0;width:15em}
 #fb select{width:auto;max-width:12em}
 #fb select option{background:#0f0e14;color:#e7e4ee}
 #fb input::placeholder{color:rgba(231,228,238,.4)}
@@ -86,7 +87,7 @@ body.grid #title,body.grid #rule,body.grid #cross{opacity:0;pointer-events:none}
 #live b{font-weight:500;color:#ff9ac1;margin-right:.7em}
 #ov-close{position:fixed;right:1.6%;top:2.4%;z-index:9}
 @media (max-width:759px){
-#n-lab,#f-hub,#f-copy{display:none}
+#n-lab,#f-hub,#f-copy,#f-insp{display:none}
 #n-grid{left:6%;top:4.5%}#n-about{left:auto;right:6%;top:4.5%}
 #title{left:6%;top:80%;width:88vw;font-size:4.8vw}
 #rule{left:6%;top:89%;width:50%}
@@ -98,7 +99,7 @@ body.grid #title,body.grid #rule,body.grid #cross{opacity:0;pointer-events:none}
 #pn h2{font-size:11vw}
 .pcard .step{font-size:9vw}
 #fb{top:10.5%;flex-wrap:wrap;justify-content:center;gap:.5em 1.3em;width:92vw}
-#fb input{width:7em}
+#fb input{width:11em}
 #live{left:3%;top:.8%;max-width:36vw}
 #n-grid,#n-about,#n-talk{top:5.6%}
 #n-talk{left:63%}
@@ -106,7 +107,7 @@ body.grid #title,body.grid #rule,body.grid #cross{opacity:0;pointer-events:none}
 #pal{font-size:9px}
 }
 @media (prefers-reduced-motion:reduce){#tick,#ov{transition-duration:.01ms}}
-#live[hidden],#fb[hidden],#game-wrap[hidden]{display:none}
+#live[hidden],#fb[hidden]{display:none}
 .emo-img{height:1.5em;vertical-align:middle}
 #pn .foot{margin:5vh 0 0;color:var(--mute);font-size:max(11px,.8vw)}#pn .foot a{color:inherit;text-decoration:underline;text-underline-offset:3px}#pn .foot a:hover,#pn .foot a:focus-visible{color:var(--txt)}
 #pn h3.subhead{margin:4vh 0 1.2vh;font-weight:400;font-size:max(12px,.9vw);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -128,12 +129,13 @@ body.grid #title,body.grid #rule,body.grid #cross{opacity:0;pointer-events:none}
 <button class="lnk" id="n-about" type="button">ABOUT</button>
 <button class="lnk" id="n-talk" type="button">CODE</button>
 <a class="lnk" id="live" href="https://twitch.tv/ewyoustink" target="_blank" rel="noopener" hidden><b>LIVE NOW</b>Watch on Twitch</a>
-<div id="fb"><button type="button" data-sort="recent" aria-pressed="true">Recent</button><button type="button" data-sort="popular" aria-pressed="false">Popular</button><label>Search<input id="q" type="search" placeholder="title or game" autocomplete="off"></label><label id="game-wrap">Game<select id="game"><option value="">All</option></select></label></div>
+<div id="fb"><button type="button" data-sort="recent" aria-pressed="true">Recent</button><button type="button" data-sort="popular" aria-pressed="false">Popular</button><label>Search<input id="q" type="search" placeholder="title or keyword" autocomplete="off"></label></div>
 
 <button class="ui foot lnk" id="f-sfx" type="button" aria-pressed="false" style="position:fixed;bottom:2.1%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><g class="waves"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></g></svg>SFX</button>
 <span class="ui foot" id="f-hub"></span>
 <span class="ui foot" id="f-name">EWYOUSTINK</span>
 <a class="lnk foot" id="f-copy" href="https://twitch.tv/ewyoustink" target="_blank" rel="noopener">TWITCH</a>
+<a class="lnk foot" id="f-insp" href="https://vods.itsmotch.com" target="_blank" rel="noopener noreferrer">Inspired by vods.itsmotch.com</a>
 <ul id="pal" aria-label="Background colour">
   <li><button type="button" data-c="0" aria-pressed="true">Black</button></li><li><button type="button" data-c="1">Red</button></li>
   <li><button type="button" data-c="2">Green</button></li><li><button type="button" data-c="3">Yellow</button></li><li><button type="button" data-c="4">Blue</button></li>
@@ -197,8 +199,9 @@ const STEPS = [
   ['Store', 'Both go into your own Cloudflare R2 bucket, before Twitch deletes them.'],
   ['Publish', 'The list updates and the new stream shows up here with chat replay.']
 ];
-let sortMode = 'recent', query = '', gameSel = '';
-const matches = (v) => (!gameSel || v.game === gameSel) && (!query || (v.title + ' ' + v.code + ' ' + v.game).toLowerCase().includes(query));
+let sortMode = 'recent', query = '';
+/* the title only, every word typed must be in it */
+const matches = (v) => { if (!query) return true; const t = v.title.toLowerCase(); return query.split(/\s+/).every((w) => t.includes(w)); };
 function computeList() { const l = VODS.map((v, i) => i).filter((i) => matches(VODS[i])); l.sort((a, b) => (sortMode === 'popular' ? VODS[b].views - VODS[a].views : (VODS[b].date > VODS[a].date ? 1 : VODS[b].date < VODS[a].date ? -1 : a - b))); return l; }
 const RING = 24;
 let curList = computeList();
@@ -290,12 +293,18 @@ const cardFS = `
   float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
   vec2 crop(vec2 u){ vec2 c=u-.5; float ca=vSize.x/vSize.y; if(uAsp>ca) c.x*=ca/uAsp; else c.y*=uAsp/ca; return c+.5; }
   void main(){
-    vec2 p = (vUv-.5)*vSize; vec2 b = vSize*.5; float r = .048*vSize.x; vec2 q = abs(p)-b+r;
+    /* a card is a photo in a thin slab frame; the photo's corner is concentric
+       with the frame's (outer radius minus the frame width), and there is no shadow */
+    vec2 p = (vUv-.5)*vSize; vec2 b = vSize*.5; float r = .085*vSize.x; float fw = max(3.,.016*vSize.x);
+    vec2 q = abs(p)-b+r;
     float d = length(max(q,0.)) + min(max(q.x,q.y),0.) - r; float a = 1.-smoothstep(-.8,.8,d);
+    vec2 q2 = abs(p)-(b-fw)+(r-fw);
+    float d2 = length(max(q2,0.)) + min(max(q2.x,q2.y),0.) - (r-fw); float inner = 1.-smoothstep(-.8,.8,d2);
     vec3 col = uLoaded>.5 ? texture2D(uTex, crop(vUv)).rgb : vec3(.05);
     vec2 g = vec2(5.,7.); vec2 cell = floor(vUv*g); float rr = hash(cell+uSeed)*.92+.04;
     if (rr > uRev) col = vec3(.043,.043,.058);
     else if (rr > uRev-.12) { vec3 px = uLoaded>.5 ? texture2D(uTex,crop((cell+.5)/g)).rgb*.8 : vec3(.04); col = mix(col, px, .85); }
+    col = mix(vec3(.906,.894,.933), col, inner);
     col *= 1. + .08*uHover;
     gl_FragColor = vec4(col, a*uAlpha);
   }`;
@@ -360,7 +369,7 @@ function layout() {
     for (let k = 0; k < 10; k++) gridRects.push([x0 + (k % 5) * (cw + gp), y0 + Math.floor(k / 5) * (ch + gp), cw, ch]); }
   else { const cw = .40 * W, ch = cw / .68, gp = .03 * W, tw = 2 * cw + gp, th = 5 * ch + 4 * gp, sc = Math.min(1, (H * .86) / th), cw2 = cw * sc, ch2 = ch * sc, gp2 = gp * sc, x0 = (W - (2 * cw2 + gp2)) / 2, y0 = (H - (5 * ch2 + 4 * gp2)) / 2;
     for (let k = 0; k < 10; k++) gridRects.push([x0 + (k % 2) * (cw2 + gp2), y0 + Math.floor(k / 2) * (ch2 + gp2), cw2, ch2]); }
-  cards.forEach((c) => { c.mat.uniforms.uCardW.value = CARD_W; c.mat.uniforms.uMobile.value = mobile ? 1 : 0; });
+  cards.forEach((c) => { c.mat.uniforms.uCardW.value = CARD_W; c.mat.uniforms.uMobile.value = mobile ? 1 : 0; c.lab.style.maxWidth = Math.round(CARD_W - 2 * Math.max(9, CARD_W * .056)) + 'px'; });
 }
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function cardPt(c, u, v) {   // CPU mirror of the vertex shader; u,v in 0..1 from the card's top-left
@@ -512,7 +521,7 @@ function panelNode(kind) {
     if (!ghUser) g.replaceChildren(mk('p', 'sub', 'Add the GitHub username as github_user in data/config.json to list repositories here.'));
     else { g.replaceChildren(mk('p', 'sub', 'Loading repositories...')); loadRepos(ghUser).then((r) => renderRepos(g, r)); }
   } else {
-    f.append(mk('h2', null, 'About'), mk('p', 'sub', 'This is the permanent home for every ' + channel + ' stream. Twitch deletes past broadcasts after a few weeks, so each one is saved here as soon as it ends, with its chat replay, and stays watchable for good.'), mk('p', 'sub', 'Browse by newest or most viewed, search by title or game, and open any stream to watch it with the chat scrolling in sync. The Code panel lists the projects behind the channel.'), mk('h3', 'subhead', 'How it works'));
+    f.append(mk('h2', null, 'About'), mk('p', 'sub', 'This is the permanent home for every ' + channel + ' stream. Twitch deletes past broadcasts after a few weeks, so each one is saved here as soon as it ends, with its chat replay, and stays watchable for good.'), mk('p', 'sub', 'Browse by newest or most viewed, search by title or keyword, and open any stream to watch it with the chat scrolling in sync. The Code panel lists the projects behind the channel.'), mk('h3', 'subhead', 'How it works'));
     const g = mk('div', 'pgrid'); STEPS.forEach((st, k) => { const c = mk('div', 'pcard'); c.append(mk('span', 'step', String(k + 1).padStart(2, '0')), mk('b', null, st[0]), mk('p', null, st[1])); g.appendChild(c); }); f.appendChild(g);
     const fn = mk('p', 'foot', 'Inspired by '); const a = mk('a', null, 'vods.itsmotch.com'); a.href = 'https://vods.itsmotch.com'; a.target = '_blank'; a.rel = 'noopener noreferrer'; fn.append(a, '.'); f.appendChild(fn);
   }
@@ -533,10 +542,6 @@ $('#pl-prev').addEventListener('click', () => stepPlayer(-1));
 $('#pl-next').addEventListener('click', () => stepPlayer(1));
 
 /* ---------- filters ---------- */
-const gameSelect = $('#game');
-const games = [...new Set(VODS.map((v) => v.game).filter(Boolean))].sort();
-games.forEach((g) => { const o = document.createElement('option'); o.value = g; o.textContent = g; gameSelect.appendChild(o); });
-if (!games.length) $('#game-wrap').hidden = true;
 if (empty) $('#fb').hidden = true;
 function statsText(l) {
   if (empty) return '0 VODS';
@@ -551,8 +556,7 @@ function applyView(quiet) {
 }
 document.querySelectorAll('#fb [data-sort]').forEach((b) => b.addEventListener('click', () => { sortMode = b.dataset.sort; document.querySelectorAll('#fb [data-sort]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); applyView(); }));
 $('#q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); applyView(); });
-gameSelect.addEventListener('change', () => { gameSel = gameSelect.value; applyView(); });
-function resetFilters() { sortMode = 'recent'; query = ''; gameSel = ''; $('#q').value = ''; gameSelect.value = ''; document.querySelectorAll('#fb [data-sort]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sort === 'recent'))); applyView(); }
+function resetFilters() { sortMode = 'recent'; query = ''; $('#q').value = ''; document.querySelectorAll('#fb [data-sort]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sort === 'recent'))); applyView(); }
 
 /* ---------- controls ---------- */
 $('#n-grid').addEventListener('click', () => {
@@ -566,6 +570,17 @@ $('#n-talk').addEventListener('click', () => openPanel('code'));
 $('#f-sfx').addEventListener('click', () => { sfx = !sfx; $('#f-sfx').setAttribute('aria-pressed', String(sfx)); if (sfx && !actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } blip(660); });
 const PAL = [[.059, .055, .078], [.22, .045, .07], [.04, .19, .10], [.24, .20, .035], [.045, .09, .27]];
 document.querySelectorAll('#pal button').forEach((b) => b.addEventListener('click', () => { baseTarget.set(...PAL[+b.dataset.c]); document.querySelectorAll('#pal button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+/* The strip steps on by itself every few seconds, for everyone. It waits while a
+   pointer is on a card, a drag is under way, the search box has focus, a stream or
+   panel is open, the grid is showing or the tab is hidden, and it never runs for a
+   visitor whose system asks for reduced motion. */
+let typing = false;
+$('#fb').addEventListener('focusin', () => { typing = true; });
+$('#fb').addEventListener('focusout', () => { typing = false; });
+setInterval(() => {
+  if (reduce || document.hidden || anyOpen() || gridOn || down || hoverIdx >= 0 || typing || curList.length < 2) return;
+  target = Math.round(target / PITCH + 1) * PITCH;
+}, 4000);
 function crossJump() { if (gridOn || anyOpen()) return; target += PITCH * (3 + Math.floor(Math.random() * 4)); blip(220); }
 $('#cross').addEventListener('click', crossJump);
 $('#cross').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); crossJump(); } });
@@ -617,8 +632,8 @@ function render(now) {
   cards.forEach((c) => {
     const show = Math.abs(c.x) < .7 && !gridOn && gridMix < .05 && c.rev > .5;
     c.lab.style.opacity = show ? 1 : 0; if (!show) return;
-    const p0 = cardPt(c, 0, 0), p1 = cardPt(c, .1, 0), ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
-    c.lab.style.transform = `translate(${(p0.x + 2).toFixed(1)}px,${(p0.y - H * .006 - c.labH).toFixed(1)}px) rotate(${ang.toFixed(4)}rad)`;
+    const inset = Math.max(9, CARD_W * .056), p0 = cardPt(c, 0, 1), p1 = cardPt(c, .1, 1), ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+    c.lab.style.transform = `translate(${(p0.x + inset).toFixed(1)}px,${(p0.y - inset).toFixed(1)}px) rotate(${ang.toFixed(4)}rad) translateY(-100%)`;
   });
   const cc = cards[cIdx], key = cIdx + ':' + cc.vi;
   if (key !== centreKey) { if (centreKey) blip(1400); centreKey = key; tick.style.left = (L > 1 ? Math.max(0, curList.indexOf(cc.vi)) / (L - 1) : 0) * 100 + '%'; }
