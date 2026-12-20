@@ -444,7 +444,7 @@ function allocate(force) {
   for (let k = 0; k < want; k++) {
     const idx = (cur + k) % L; if (have.has(idx)) continue;
     const c = cards.find((q) => q.idx < 0); if (!c) break;
-    c.idx = idx; c.ts = k; c.ks = force || grid ? k : DEPTH + 1; c.vi = -1; c.vis = false; c.rev = 0; c.dx = c.dy = 0; have.set(idx, c);
+    c.idx = idx; c.ts = k; c.ks = force || grid ? k : DEPTH + 1; c.kt = c.ts; c.k0 = c.ks; c.t0 = 0; c.vi = -1; c.vis = false; c.rev = 0; c.dx = c.dy = 0; have.set(idx, c);
   }
 }
 function assignGrid() {
@@ -667,14 +667,17 @@ function scramble(txt) { return String(txt).replace(/\S/g, () => CHARS[Math.rand
 function render(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; frame++;
   /* every card eases toward its slot like a CSS transition: quick off the mark, slow to settle */
-  const glide = reduce ? 1 : 1 - Math.exp(-dt * 6.5);
+  const glide = 1 - Math.exp(-dt * 7);   /* drag release only */
   gridMix += ((gridOn ? 1 : 0) - gridMix) * (1 - Math.pow(.88, dt * 60));
   if (!gridOn && gridMix < .01) cards.forEach((c) => { c.gridSlot = -1; });
   allocate(false);
   const L = curList.length, frontVi = curList[cur];
   cards.forEach((c) => {
     if (c.idx < 0) { c.mesh.visible = false; c.x = 9; c.vis = false; return; }
-    c.ks += (c.ts - c.ks) * glide;
+    /* a fixed-length tween, slow in and slow out: the swap always glides (about 1.1s), even when the
+       system asks for reduced motion, because a cut is exactly what reads as abrupt */
+    if (c.kt !== c.ts) { c.k0 = c.ks; c.kt = c.ts; c.t0 = now; }
+    { const q = Math.min(1, (now - c.t0) / 1100); c.ks = c.k0 + (c.kt - c.k0) * (q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2); }
     if (!(down && dragCard === c)) { c.dx -= c.dx * glide; c.dy -= c.dy * glide; }   // a dropped card travels on from where the hand left it
     const vi = curList[c.idx];
     if (vi !== c.vi) { c.vi = vi; c.vis = false; c.rev = 0; c.lab.textContent = VODS[vi].placeholder ? VODS[vi].lab : clip(VODS[vi].title, innerWidth < 760 ? 17 : 38); setCardTex(c); }
@@ -700,10 +703,10 @@ function render(now) {
     const inset = Math.max(9, CARD_W * .056), p0 = cardPt(c, 0, 1), p1 = cardPt(c, .1, 1), ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
     c.lab.style.transform = `translate(${(p0.x + inset).toFixed(1)}px,${(p0.y - inset).toFixed(1)}px) rotate(${ang.toFixed(4)}rad) translateY(-100%)`;
   });
-  const key = cur + ':' + frontVi, stepping = now - stepT < 650;
+  const key = cur + ':' + frontVi, stepping = now - stepT < 1100;
   if (key !== centreKey) { if (centreKey) blip(1400); centreKey = key; tick.style.left = (L > 1 ? cur / (L - 1) : 0) * 100 + '%'; }
   lastSpeed += ((stepping ? .06 : 0) - lastSpeed) * .2;
-  if (!reduce && stepping) { if (frame % 3 === 0) title.textContent = scramble(VODS[frontVi].big); }
+  if (stepping) { if (frame % 3 === 0) title.textContent = scramble(VODS[frontVi].big); }
   else title.textContent = VODS[frontVi].big;
   if (crossRender) crossRender(dt, Math.min(.12, lastSpeed) * 3);
   uBase.value.lerp(baseTarget, .05);
