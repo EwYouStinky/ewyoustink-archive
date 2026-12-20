@@ -33,7 +33,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--base);color:var(
 #pal button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--txt);background:none;border:0;padding:0;cursor:pointer;opacity:.6}
 #pal button[aria-pressed="true"]{opacity:1}
 #pal button[aria-pressed="true"]::before{content:"▪ "}
-#title{left:29%;top:85.7%;transform:translateY(-50%);font-size:4.5vw;font-weight:400;letter-spacing:.02em;white-space:pre;margin:0;line-height:1;transition:opacity .4s;pointer-events:none}
+#title{left:29%;top:85.7%;transform:translateY(-50%);width:62vw;font-size:2vw;font-weight:400;letter-spacing:.02em;text-transform:uppercase;overflow-wrap:anywhere;white-space:normal;margin:0;line-height:1.12;transition:opacity .4s;pointer-events:none}
 #rule{left:57.1%;top:89.7%;width:13.8%;height:1px;background:rgba(231,228,238,.5);transition:opacity .4s;pointer-events:none}
 #tick{position:absolute;top:-3px;left:0;width:1px;height:7px;background:var(--txt);transition:left .6s cubic-bezier(.16,1,.3,1)}
 .lab{left:0;top:0;transform-origin:0 100%;font-size:max(8px,.62vw);letter-spacing:.06em;color:rgba(231,228,238,.62);text-transform:uppercase;white-space:nowrap;pointer-events:none;will-change:transform;z-index:2;transition:opacity .3s}
@@ -88,7 +88,7 @@ body.grid #title,body.grid #rule,body.grid #cross{opacity:0;pointer-events:none}
 @media (max-width:759px){
 #n-lab,#f-hub,#f-copy{display:none}
 #n-grid{left:6%;top:4.5%}#n-about{left:auto;right:6%;top:4.5%}
-#title{left:6%;top:82%;font-size:10vw}
+#title{left:6%;top:80%;width:88vw;font-size:4.8vw}
 #rule{left:6%;top:89%;width:50%}
 #cross{width:46vw;top:70%}
 #ov{grid-template-columns:1fr;gap:3vh;padding:9vh 5vw 6vh}
@@ -180,6 +180,7 @@ let raw = (await getJson(abs(demo ? 'data/vods.sample.json' : 'data/vods.json'))
 if (!Array.isArray(raw)) raw = [];
 const empty = raw.length === 0;
 
+const clip = (t, n) => { t = String(t).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '\u2026' : t; };
 function shortCode(title) {
   const words = String(title).toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
   let code = '';
@@ -187,8 +188,8 @@ function shortCode(title) {
   return code || (words[0] || 'STREAM').slice(0, 9);
 }
 const VODS = empty
-  ? Array.from({ length: 10 }, (_, i) => ({ id: 'x' + i, code: 'NXT STRM', title: 'The archive starts with your next stream.', game: '', date: '', dur: 0, views: 0, video: '', thumb: '', chat: '', placeholder: true }))
-  : raw.map((v) => ({ id: String(v.id), code: shortCode(v.title || ''), title: v.title || 'Untitled stream', game: v.game || '', date: v.date || '', dur: +v.duration_s || 0, views: +v.views || 0,
+  ? Array.from({ length: 10 }, (_, i) => ({ id: 'x' + i, code: 'NXT STRM', lab: 'NXT STRM', big: 'The archive starts with your next stream.', title: 'The archive starts with your next stream.', game: '', date: '', dur: 0, views: 0, video: '', thumb: '', chat: '', placeholder: true }))
+  : raw.map((v) => ({ id: String(v.id), code: shortCode(v.title || ''), lab: clip(v.title || 'Untitled stream', 38), big: clip(v.title || 'Untitled stream', 80), title: v.title || 'Untitled stream', game: v.game || '', date: v.date || '', dur: +v.duration_s || 0, views: +v.views || 0,
       video: v.video_url ? abs(v.video_url) : '', thumb: v.thumb_url ? abs(v.thumb_url) : '', chat: v.chat_url ? abs(v.chat_url) : '' }));
 const STEPS = [
   ['Stream ends', 'Twitch saves the broadcast. The archiver notices within 30 minutes.'],
@@ -585,7 +586,7 @@ let crossRender = null, crossSpin = 0;
 /* ---------- main loop ---------- */
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const rc = (n) => { let s = ''; for (let i = 0; i < n; i++) s += CHARS[Math.random() * 36 | 0]; return s; };
-function scramble() { return rc(2 + (Math.random() * 2 | 0)) + ' ' + rc(3 + (Math.random() * 2 | 0)); }
+function scramble(txt) { return String(txt).replace(/\S/g, () => CHARS[Math.random() * 36 | 0]); }
 
 function render(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; frame++;
@@ -597,7 +598,7 @@ function render(now) {
   cards.forEach((c) => {
     c.x = wrap(c.i * pw - pos - pw / 2, RING * pw);
     const a = Math.round((c.x + pos + pw / 2) / pw), vi = curList[((a % L) + L) % L];
-    if (vi !== c.vi) { c.vi = vi; c.vis = false; c.rev = 0; c.lab.textContent = VODS[vi].code; setCardTex(c); }
+    if (vi !== c.vi) { c.vi = vi; c.vis = false; c.rev = 0; c.lab.textContent = VODS[vi].placeholder ? VODS[vi].lab : clip(VODS[vi].title, innerWidth < 760 ? 17 : 38); setCardTex(c); }
     const ax = Math.abs(c.x); if (ax < cDist) { cDist = ax; cIdx = c.i; }
   });
   cards.forEach((c) => {
@@ -621,8 +622,8 @@ function render(now) {
   });
   const cc = cards[cIdx], key = cIdx + ':' + cc.vi;
   if (key !== centreKey) { if (centreKey) blip(1400); centreKey = key; tick.style.left = (L > 1 ? Math.max(0, curList.indexOf(cc.vi)) / (L - 1) : 0) * 100 + '%'; }
-  if (!reduce && Math.abs(target - pos) > .004) { if (frame % 3 === 0) title.textContent = scramble(); }
-  else title.textContent = VODS[cc.vi].code;
+  if (!reduce && Math.abs(target - pos) > .004) { if (frame % 3 === 0) title.textContent = scramble(VODS[cc.vi].big); }
+  else title.textContent = VODS[cc.vi].big;
   if (crossRender) crossRender(dt, Math.min(.12, lastSpeed) * 3);
   uBase.value.lerp(baseTarget, .05);
   postMat.uniforms.uTime.value = reduce ? 0 : (now - T0) / 1000;
