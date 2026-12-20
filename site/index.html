@@ -252,7 +252,8 @@ const cv = $('#gl');
 const renderer = new T.WebGLRenderer({ canvas: cv, antialias: false, alpha: false });
 const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const sceneA = new T.Scene(), sceneB = new T.Scene();
-let W = 0, H = 0, DPR = 1, mobile = false, CARD_W = 0, PITCH = 0, GAP = 0, rt = null;
+let W = 0, H = 0, DPR = 1, mobile = false, CARD_W = 0, SW = 0, SH = 0, STEPX = 0, STEPY = 0, rt = null;
+const DEPTH = 5;   /* cards fanned out behind the front one */
 const uBase = { value: new T.Vector3(.059, .055, .078) };
 const baseTarget = new T.Vector3(.059, .055, .078);
 const uRes = { value: new T.Vector2(1, 1) };
@@ -276,24 +277,18 @@ const bgMat = new T.ShaderMaterial({
 });
 const bg = new T.Mesh(new T.PlaneGeometry(2, 2), bgMat); bg.frustumCulled = false; bg.renderOrder = 0; sceneA.add(bg);
 
+const SKEW = Math.tan(6 * Math.PI / 180);
 const cardVS = `
-  uniform float uX, uS, uGrid, uCardW, uMobile; uniform vec2 uRes; uniform vec4 uGR;
+  uniform vec4 uBox; uniform vec2 uOff; uniform float uSkew, uGrid; uniform vec2 uRes; uniform vec4 uGR;
   varying vec2 vUv; varying vec2 vSize;
   void main(){
     vUv = uv; float W=uRes.x, H=uRes.y;
-    float k = uMobile>.5 ? 1.6 : 1.0; float topB = uMobile>.5 ? .26 : .217; float botB = uMobile>.5 ? .60 : .659;
-    float cpx = W*.5 + uX*W;
-    float topC = H*(topB - .03*k*smoothstep(.30,.45,abs(uX)));
-    float botY = H*(botB - .135*k*smoothstep(.12,.39,abs(uX)));
-    float vx = cpx + position.x*uCardW*uS;
-    float dxn = (vx - W*.5)/W;
-    float topY = H*(topB - .03*k*smoothstep(.30,.45,abs(dxn)));
-    float py = topY + (.5-position.y)*(botY-topY);
-    float cy = (topC+botY)*.5; py = cy + (py-cy)*uS;
-    vec2 strip = vec2(vx,py);
+    /* a card is its slot in the stack: centre and size come from the page, and the whole
+       card is slanted, its right side lower, the way the Card swap block does it */
+    vec2 stack = vec2(uBox.x + position.x*uBox.z, uBox.y - position.y*uBox.w + position.x*uBox.z*uSkew) + uOff;
     vec2 grid = vec2(uGR.x + (position.x+.5)*uGR.z, uGR.y + (.5-position.y)*uGR.w);
-    vec2 pp = mix(strip, grid, uGrid);
-    vSize = mix(vec2(uCardW*uS, (botY-topC)*uS), uGR.zw, uGrid);
+    vec2 pp = mix(stack, grid, uGrid);
+    vSize = mix(uBox.zw, uGR.zw, uGrid);
     gl_Position = vec4(pp.x/W*2.-1., 1.-pp.y/H*2., 0., 1.);
   }`;
 const cardFS = `
@@ -323,12 +318,12 @@ const cards = [];
 for (let i = 0; i < RING; i++) {
   const mat = new T.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false, vertexShader: cardVS, fragmentShader: cardFS,
-    uniforms: { uX: { value: 0 }, uS: { value: 1 }, uGrid: { value: 0 }, uCardW: { value: 100 }, uMobile: { value: 0 }, uRes: uRes, uGR: { value: new T.Vector4() },
+    uniforms: { uBox: { value: new T.Vector4(0, 0, 1, 1) }, uOff: { value: new T.Vector2() }, uSkew: { value: SKEW }, uGrid: { value: 0 }, uRes: uRes, uGR: { value: new T.Vector4() },
       uTex: { value: null }, uAsp: { value: .68 }, uLoaded: { value: 0 }, uRev: { value: 0 }, uSeed: { value: Math.random() * 50 }, uHover: { value: 0 }, uAlpha: { value: 1 } }
   });
   const mesh = new T.Mesh(cardGeo, mat); mesh.frustumCulled = false; mesh.renderOrder = 1 + i; sceneA.add(mesh);
   const lab = document.createElement('div'); lab.className = 'lab'; document.body.appendChild(lab);
-  cards.push({ i, vi: -1, gridSlot: -1, mesh, mat, lab, x: 0, s: 1, hover: 0, vis: false, start: 0, dur: 750, rev: 0, labH: 12 });
+  cards.push({ i, idx: -1, ts: 0, ks: 0, dx: 0, dy: 0, box: null, vi: -1, gridSlot: -1, mesh, mat, lab, x: 0, s: 1, hover: 0, vis: false, start: 0, dur: 750, rev: 0 });
 }
 
 /* post-process: glass slab */
@@ -384,19 +379,24 @@ function layout() {
   if (rt) rt.dispose();
   rt = new T.WebGLRenderTarget(Math.round(W * DPR), Math.round(H * DPR), { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, depthBuffer: false });
   uRes.value.set(W, H); postMat.uniforms.uRes.value.set(W * DPR, H * DPR); postMat.uniforms.uTex.value = rt.texture;
-  CARD_W = (mobile ? .30 : .174) * W; PITCH = mobile ? .31 : .1786; GAP = .0046;
+  SW = mobile ? Math.min(.56 * W, .30 * H) : Math.min(.318 * H, .30 * W); SH = SW / .796;
+  STEPX = SW * (mobile ? .12 : .17); STEPY = SH * (mobile ? .08 : .106); CARD_W = SW;
   buildGrid();
-  cards.forEach((c) => { c.mat.uniforms.uCardW.value = CARD_W; c.mat.uniforms.uMobile.value = mobile ? 1 : 0; c.lab.style.maxWidth = Math.round(CARD_W - 2 * Math.max(9, CARD_W * .056)) + 'px'; });
+  cards.forEach((c) => { c.lab.style.maxWidth = Math.round(CARD_W - 2 * Math.max(9, CARD_W * .056)) + 'px'; });
 }
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/* slot k of the stack: each step is a little further back (smaller), up and to the right.
+   The whole stack is centred on the screen. */
+function stackBox(k, sc) {
+  const n = Math.min(Math.max(curList.length, 1), DEPTH), f = 1 / (1 + k * .065);
+  const cx0 = W * .5 - (n - 1) * STEPX * .5, cy0 = H * (mobile ? .38 : .40) + (n - 1) * STEPY * .5;
+  return { cx: cx0 + k * STEPX * f, cy: cy0 - k * STEPY * f, w: SW * f * sc, h: SH * f * sc };
+}
 function cardPt(c, u, v) {   // CPU mirror of the vertex shader; u,v in 0..1 from the card's top-left
-  const k = mobile ? 1.6 : 1, topB = mobile ? .26 : .217, botB = mobile ? .60 : .659, ax = Math.abs(c.x);
-  const topC = H * (topB - .03 * k * sstep(.30, .45, ax)), botY = H * (botB - .135 * k * sstep(.12, .39, ax));
-  const vx = W * .5 + c.x * W + (u - .5) * CARD_W * c.s, dxn = (vx - W * .5) / W;
-  const topY = H * (topB - .03 * k * sstep(.30, .45, Math.abs(dxn)));
-  let py = topY + v * (botY - topY); const cy = (topC + botY) * .5; py = cy + (py - cy) * c.s;
+  const b = c.box || stackBox(c.ks, 1);
+  const px = b.cx + (u - .5) * b.w + c.dx, py = b.cy + (v - .5) * b.h + (u - .5) * b.w * SKEW + c.dy;
   const g = gridRects[Math.max(0, c.gridSlot)] || [0, 0, 1, 1], gx = g[0] + u * g[2], gy = g[1] + v * g[3], m = gridMix;
-  return { x: vx + (gx - vx) * m, y: py + (gy - py) * m };
+  return { x: px + (gx - px) * m, y: py + (gy - py) * m };
 }
 
 /* ---------- textures: real thumbnail when there is one, a drawn poster until then ---------- */
@@ -422,41 +422,81 @@ function getTex(vi) {
 function setCardTex(c) { const e = getTex(c.vi), u = c.mat.uniforms; u.uTex.value = e.tex; u.uAsp.value = e.asp; u.uLoaded.value = 1; }
 
 /* ---------- state & input ---------- */
-let pos = 0, target = 0, gridMix = 0, gridOn = false, last = performance.now(), frame = 0, loadT = performance.now(), centreKey = '', T0 = performance.now();
-let down = false, dragged = false, sx = 0, startTarget = 0, lastSpeed = 0, sfx = false, actx = null, hoverIdx = -1;
-const wrap = (v, span) => ((v % span) + span * 1.5) % span - span / 2;
+let cur = 0, stepT = -1e9, gridMix = 0, gridOn = false, last = performance.now(), frame = 0, loadT = performance.now(), centreKey = '', T0 = performance.now();
+let down = false, dragged = false, sx = 0, sy = 0, dragT = 0, dragCard = null, lastSpeed = 0, sfx = false, actx = null, hoverIdx = -1, lastWheel = 0, lastMoveT = 0;
 const title = $('#title'), tick = $('#tick');
 function blip(f) { if (!sfx || !actx) return; try { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = .035; o.connect(g); g.connect(actx.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + .07); o.stop(actx.currentTime + .08); } catch (e) {} }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 1800); }
 
 let ovOpen = false, pnOpen = false;
 const anyOpen = () => ovOpen || pnOpen;
-addEventListener('wheel', (e) => { if (anyOpen()) return; e.preventDefault(); if (gridOn) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; target += d * .00042 * (mobile ? 2 : 1); }, { passive: false });
+
+/* The stack moves one card at a time: the front card goes to the back, the rest step forward.
+   A card is its slot, and a slot is a fixed place; moving a card is giving it a new slot and
+   letting it travel there. The card sent back takes the back slot's paint order at once. */
+function step(d) { const L = curList.length; if (L < 2) return; cur = ((cur + d) % L + L) % L; stepT = performance.now(); }
+/* cards are a pool of 24 that stand in for list entries: only the front few (ten in the grid) have one */
+function allocate(force) {
+  const L = curList.length; if (!L) return;
+  const grid = gridOn || gridMix > .02, want = Math.min(L, grid ? 10 : DEPTH), have = new Map();
+  cards.forEach((c) => { if (c.idx >= 0) { c.ts = ((c.idx - cur) % L + L) % L; have.set(c.idx, c); } });
+  cards.forEach((c) => { if (c.idx >= 0 && c.ts >= (grid ? 10 : DEPTH) && c.ks >= DEPTH - .02) { have.delete(c.idx); c.idx = -1; c.vi = -1; c.vis = false; c.gridSlot = -1; } });
+  for (let k = 0; k < want; k++) {
+    const idx = (cur + k) % L; if (have.has(idx)) continue;
+    const c = cards.find((q) => q.idx < 0); if (!c) break;
+    c.idx = idx; c.ts = k; c.ks = force || grid ? k : DEPTH + 1; c.vi = -1; c.vis = false; c.rev = 0; c.dx = c.dy = 0; have.set(idx, c);
+  }
+}
+function assignGrid() {
+  allocate(false); cards.forEach((c) => { c.gridSlot = -1; });
+  cards.filter((c) => c.idx >= 0).sort((p, q) => p.ts - q.ts).slice(0, gridRects.length).forEach((c, r) => { c.gridSlot = r; });
+}
+addEventListener('wheel', (e) => {
+  if (anyOpen()) return; e.preventDefault(); if (gridOn) return;
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, now = performance.now();
+  if (Math.abs(d) < 8 || now - lastWheel < 380) return; lastWheel = now; step(d > 0 ? 1 : -1);
+}, { passive: false });
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeAll();
   if (e.target.closest && e.target.closest('input,select,textarea')) return;
   if (anyOpen() || gridOn) return;
   if (e.target.closest && e.target.closest('button,a')) { if (e.key === 'Enter' || e.key === ' ') return; }
-  if (e.key === 'ArrowRight') target = Math.round(target / PITCH + 1) * PITCH;
-  if (e.key === 'ArrowLeft') target = Math.round(target / PITCH - 1) * PITCH;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') step(1);
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') step(-1);
 });
-cv.addEventListener('pointerdown', (e) => { down = true; dragged = false; sx = e.clientX; startTarget = target; cv.setPointerCapture(e.pointerId); });
-let lastMoveT = 0;
+/* press the front card, or drag and fling it: it goes straight to the back. A press with no
+   drag opens the stream; a card behind comes forward when it is pressed. Past a little way the
+   card is on a rubber band, so a long drag cannot carry it off the screen. */
+const rub = (d) => 160 * Math.tanh(d / 160);
+cv.addEventListener('pointerdown', (e) => {
+  down = true; dragged = false; sx = e.clientX; sy = e.clientY; dragT = performance.now(); dragCard = null;
+  if (!gridOn && !anyOpen()) { const i = hit(e.clientX, e.clientY); if (i >= 0 && cards[i].ts === 0) dragCard = cards[i]; }
+  cv.setPointerCapture(e.pointerId);
+});
 cv.addEventListener('pointermove', (e) => {
   lastMoveT = performance.now();
-  if (down) { const dx = e.clientX - sx; if (Math.abs(dx) > 6) dragged = true; if (dragged && !gridOn) target = startTarget - dx / W * 1.1; }
+  if (down) { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) > 6) dragged = true; if (dragged && dragCard && !gridOn) { dragCard.dx = rub(dx); dragCard.dy = rub(dy); } }
   const h = down ? -1 : hit(e.clientX, e.clientY); hoverIdx = gridOn ? -1 : h; cv.style.cursor = h >= 0 ? 'pointer' : 'default';
 });
-cv.addEventListener('pointerup', (e) => { down = false; if (!dragged) { const i = hit(e.clientX, e.clientY); if (i >= 0) { const vi = cards[i].vi; if (VODS[vi].placeholder) toast('NOTHING ARCHIVED YET'); else openPlayer(vi); } } });
+cv.addEventListener('pointerup', (e) => {
+  down = false;
+  const far = Math.hypot(e.clientX - sx, e.clientY - sy), quick = far / Math.max(1, performance.now() - dragT) > .6;
+  if (dragged) { if (dragCard && !gridOn && (far > 70 || (quick && far > 24))) step(1); dragCard = null; return; }
+  dragCard = null;
+  const i = hit(e.clientX, e.clientY); if (i < 0) return;
+  const c = cards[i];
+  if (gridOn || c.ts === 0) { if (VODS[c.vi].placeholder) toast('NOTHING ARCHIVED YET'); else openPlayer(c.vi); }
+  else { cur = c.idx; stepT = performance.now(); }
+});
 cv.addEventListener('pointerleave', () => { hoverIdx = -1; });
 function hit(px, py) {
-  let best = -1, bd = 1e9;
+  let best = -1, bt = 1e9;
   for (const c of cards) {
-    if (c.vi < 0 || (gridOn ? c.gridSlot < 0 : Math.abs(c.x) > .75)) continue;
+    if (c.idx < 0 || c.vi < 0 || (gridOn ? c.gridSlot < 0 : c.ks > DEPTH - .5)) continue;
     const tl = cardPt(c, 0, 0), tr = cardPt(c, 1, 0), bl = cardPt(c, 0, 1), br = cardPt(c, 1, 1);
     const xl = Math.min(tl.x, bl.x), xr = Math.max(tr.x, br.x); if (px < xl || px > xr) continue;
     const u = (px - xl) / (xr - xl), ty = tl.y + (tr.y - tl.y) * u, by = bl.y + (br.y - bl.y) * u;
-    if (py >= ty && py <= by) { const d = Math.abs(c.x); if (d < bd) { bd = d; best = c.i; } }
+    if (py >= ty && py <= by) { const d = gridOn ? c.gridSlot : c.ts; if (d < bt) { bt = d; best = c.i; } }
   }
   return best;
 }
@@ -570,7 +610,7 @@ function statsText(l) {
 function applyView(quiet) {
   const l = computeList();
   if (!l.length) { if (!quiet) toast('NO MATCHES'); return; }
-  curList = l; cards.forEach((c) => { c.vi = -1; }); buildGrid();
+  curList = l; cards.forEach((c) => { c.idx = -1; c.vi = -1; c.vis = false; c.gridSlot = -1; c.dx = c.dy = 0; }); cur = 0; buildGrid(); allocate(true); if (gridOn) assignGrid();
   $('#f-hub').textContent = statsText(l);
 }
 document.querySelectorAll('#fb [data-sort]').forEach((b) => b.addEventListener('click', () => { sortMode = b.dataset.sort; document.querySelectorAll('#fb [data-sort]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); applyView(); }));
@@ -580,7 +620,7 @@ function resetFilters() { sortMode = 'recent'; query = ''; $('#q').value = ''; d
 /* ---------- controls ---------- */
 $('#n-grid').addEventListener('click', () => {
   gridOn = !gridOn; document.body.classList.toggle('grid', gridOn); $('#n-grid').setAttribute('aria-pressed', String(gridOn)); const now = performance.now();
-  if (gridOn) { cards.forEach((c) => { c.gridSlot = -1; }); cards.filter((c) => c.x < 8).sort((p, q) => Math.abs(p.x) - Math.abs(q.x)).slice(0, gridRects.length).sort((p, q) => p.x - q.x).forEach((c, r) => { c.gridSlot = r; }); }
+  if (gridOn) assignGrid();
   cards.forEach((c) => { c.start = now + Math.random() * 200; c.dur = 750; c.rev = 0; });
 });
 $('#n-lab').addEventListener('click', () => { closeAll(); resetFilters(); });
@@ -600,11 +640,9 @@ setInterval(() => {
   /* a pointer only holds it while it is moving over a card; one parked there does not */
   const handOn = hoverIdx >= 0 && performance.now() - lastMoveT < 2500;
   if (document.hidden || anyOpen() || gridOn || down || handOn || typing || curList.length < 2) return;
-  const k = Math.round(target / PITCH);
-  target = (k >= curList.length - 1 ? 0 : k + 1) * PITCH;
-  if (reduce) pos = target;   /* reduced motion: the stream changes, nothing glides */
+  step(1);   /* reduced motion: the stream changes, nothing glides (see the render loop) */
 }, 4000);
-function crossJump() { if (gridOn || anyOpen() || curList.length < 2) return; const now = Math.round(target / PITCH); let k; do { k = Math.floor(Math.random() * curList.length); } while (k === now); target = k * PITCH; blip(220); }
+function crossJump() { if (gridOn || anyOpen() || curList.length < 2) return; let k; do { k = Math.floor(Math.random() * curList.length); } while (k === cur); cur = k; stepT = performance.now(); blip(220); }
 $('#cross').addEventListener('click', crossJump);
 $('#cross').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); crossJump(); } });
 ['#live', '#logo', '#f-copy'].forEach((s) => { $(s).href = 'https://twitch.tv/' + encodeURIComponent(channel); });
@@ -628,46 +666,45 @@ function scramble(txt) { return String(txt).replace(/\S/g, () => CHARS[Math.rand
 
 function render(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; frame++;
-  target = Math.max(0, Math.min((curList.length - 1) * PITCH, target));
-  const ease = 1 - Math.pow(1 - .12, dt * 30); pos += (target - pos) * ease;
-  const speed = Math.abs(target - pos); lastSpeed += (speed - lastSpeed) * .2;
+  /* every card eases toward its slot like a CSS transition: quick off the mark, slow to settle */
+  const glide = reduce ? 1 : 1 - Math.exp(-dt * 6.5);
   gridMix += ((gridOn ? 1 : 0) - gridMix) * (1 - Math.pow(.88, dt * 60));
   if (!gridOn && gridMix < .01) cards.forEach((c) => { c.gridSlot = -1; });
-  const pw = PITCH, L = curList.length; let cIdx = 0, cDist = 1e9;
+  allocate(false);
+  const L = curList.length, frontVi = curList[cur];
   cards.forEach((c) => {
-    /* one card per stream and no more: cards past the end of the list are put away */
-    /* the 24 cards are a window on the list: each takes the stream index that falls in the
-       window around the front of the strip, so a long archive needs no more than 24 */
-    const lo = Math.max(0, Math.min(Math.floor(pos / pw) - 8, L - RING)), idx = lo + (((c.i - lo) % RING) + RING) % RING;
-    if (idx >= L) { c.x = 9; c.vi = -1; c.vis = false; return; }
-    c.x = idx * pw - pos;
-    const vi = curList[idx];
+    if (c.idx < 0) { c.mesh.visible = false; c.x = 9; c.vis = false; return; }
+    c.ks += (c.ts - c.ks) * glide;
+    if (!(down && dragCard === c)) { c.dx -= c.dx * glide; c.dy -= c.dy * glide; }   // a dropped card travels on from where the hand left it
+    const vi = curList[c.idx];
     if (vi !== c.vi) { c.vi = vi; c.vis = false; c.rev = 0; c.lab.textContent = VODS[vi].placeholder ? VODS[vi].lab : clip(VODS[vi].title, innerWidth < 760 ? 17 : 38); setCardTex(c); }
-    const ax = Math.abs(c.x); if (ax < cDist) { cDist = ax; cIdx = c.i; }
-  });
-  cards.forEach((c) => {
-    const u = c.mat.uniforms; u.uX.value = c.x;
-    const visible = gridOn ? c.gridSlot >= 0 : Math.abs(c.x) < .62;
-    if (visible && !c.vis) { c.vis = true; const intro = now - loadT < 2500 && !c.introDone; c.introDone = true; c.start = now + (intro ? 200 + Math.abs(c.x) * 800 : Math.random() * 120); c.dur = intro ? 900 : 750; c.rev = 0; }
+    c.mesh.renderOrder = 200 - Math.min(c.ts, 100);   // paint order follows the slot a card is going to, not where it is
+    const u = c.mat.uniforms;
+    const isHover = hoverIdx === c.i; c.hover += ((isHover ? 1 : 0) - c.hover) * .2; u.uHover.value = c.hover; c.s = 1 + .015 * c.hover;
+    const b = c.box = stackBox(c.ks, c.s); c.x = (b.cx - W * .5) / W;
+    u.uBox.value.set(b.cx, b.cy, b.w, b.h); u.uOff.value.set(c.dx, c.dy);
+    const visible = gridOn ? c.gridSlot >= 0 : c.ks < DEPTH - .2;
+    if (visible && !c.vis) { c.vis = true; const intro = now - loadT < 2500 && !c.introDone; c.introDone = true; c.start = now + (intro ? 200 + c.ts * 160 : Math.random() * 120); c.dur = intro ? 900 : 750; c.rev = 0; }
     if (!visible && c.vis && !gridOn) { c.vis = false; c.rev = 0; }
     if (gridOn && !visible) c.vis = false;
     c.rev = c.vis ? Math.min(1, Math.max(0, (now - c.start) / c.dur)) : 0;
     u.uRev.value = c.rev;
-    const isHover = hoverIdx === c.i; c.hover += ((isHover ? 1 : 0) - c.hover) * .2; u.uHover.value = c.hover; c.s = 1 + .015 * c.hover; u.uS.value = c.s;
     u.uGrid.value = gridMix; const gr = gridRects[Math.max(0, c.gridSlot)] || [0, 0, 1, 1]; u.uGR.value.set(gr[0], gr[1], gr[2], gr[3]);
-    u.uAlpha.value = c.gridSlot >= 0 ? 1 : 1 - gridMix;
-    c.mesh.visible = u.uAlpha.value > .01 && (Math.abs(c.x) < .8 || (gridMix > .02 && c.gridSlot >= 0));
+    const stripA = 1 - sstep(DEPTH - 1, DEPTH, c.ks);
+    u.uAlpha.value = c.gridSlot >= 0 ? 1 : (1 - gridMix) * stripA;
+    c.mesh.visible = u.uAlpha.value > .01;
   });
   cards.forEach((c) => {
-    const show = Math.abs(c.x) < .7 && !gridOn && gridMix < .05 && c.rev > .5;
+    const show = c.idx >= 0 && c.ts === 0 && c.ks < .5 && !gridOn && gridMix < .05 && c.rev > .5;
     c.lab.style.opacity = show ? 1 : 0; if (!show) return;
     const inset = Math.max(9, CARD_W * .056), p0 = cardPt(c, 0, 1), p1 = cardPt(c, .1, 1), ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
     c.lab.style.transform = `translate(${(p0.x + inset).toFixed(1)}px,${(p0.y - inset).toFixed(1)}px) rotate(${ang.toFixed(4)}rad) translateY(-100%)`;
   });
-  const cc = cards[cIdx], key = cIdx + ':' + cc.vi;
-  if (key !== centreKey) { if (centreKey) blip(1400); centreKey = key; tick.style.left = (L > 1 ? Math.max(0, curList.indexOf(cc.vi)) / (L - 1) : 0) * 100 + '%'; }
-  if (!reduce && Math.abs(target - pos) > .004) { if (frame % 3 === 0) title.textContent = scramble(VODS[cc.vi].big); }
-  else title.textContent = VODS[cc.vi].big;
+  const key = cur + ':' + frontVi, stepping = now - stepT < 650;
+  if (key !== centreKey) { if (centreKey) blip(1400); centreKey = key; tick.style.left = (L > 1 ? cur / (L - 1) : 0) * 100 + '%'; }
+  lastSpeed += ((stepping ? .06 : 0) - lastSpeed) * .2;
+  if (!reduce && stepping) { if (frame % 3 === 0) title.textContent = scramble(VODS[frontVi].big); }
+  else title.textContent = VODS[frontVi].big;
   if (crossRender) crossRender(dt, Math.min(.12, lastSpeed) * 3);
   uBase.value.lerp(baseTarget, .05);
   postMat.uniforms.uTime.value = reduce ? 0 : (now - T0) / 1000;
@@ -687,6 +724,7 @@ if (CFG.live_check !== false && !demo) {
 if (demo) $('#live').hidden = false;
 
 layout();
+allocate(true);
 $('#f-hub').textContent = statsText(curList);
 Promise.resolve(document.fonts && document.fonts.ready).catch(() => {}).then(() => {
   measureLabels(); loadT = performance.now(); last = loadT; T0 = loadT;
