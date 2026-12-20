@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ewyoustink: stream archive</title>
+<meta name="claude:search" content="A bright sticker-book style archive of a Twitch streamer's past streams with a 3D blue ribbon background, Recent and Popular tabs, search, a live-now banner, and a list of GitHub repositories. Also called a VOD archive or stream portfolio.">
+<meta name="description" content="Every ewyoustink stream, saved automatically, plus the code behind them.">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/bowlby-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<canvas id="ribbon" aria-hidden="true"></canvas>
+
+<header class="bar"><div class="container">
+  <a class="logo" href="#top">ewyoustink</a>
+  <nav class="nav" aria-label="Main">
+    <a href="#vods">VODs</a><a href="#repos">Code</a>
+    <a class="btn btn--blue" id="twitch-link" href="https://twitch.tv/ewyoustink">Follow on Twitch</a>
+  </nav>
+</div></header>
+
+<div class="live" id="live" hidden><div class="container">
+  <p><span class="live-tag">LIVE NOW</span><strong>ewyoustink is streaming</strong></p>
+  <a class="btn btn--white" id="live-link" href="https://twitch.tv/ewyoustink">Watch with chat on Twitch</a>
+</div></div>
+
+<main id="top">
+  <section class="hero container">
+    <svg class="stk stk--bubble" viewBox="0 0 80 80" aria-hidden="true"><path d="M14 12h52a8 8 0 0 1 8 8v30a8 8 0 0 1-8 8H44L28 72V58H14a8 8 0 0 1-8-8V20a8 8 0 0 1 8-8z" fill="#ffd731" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><circle cx="26" cy="35" r="4" fill="#000"/><circle cx="40" cy="35" r="4" fill="#000"/><circle cx="54" cy="35" r="4" fill="#000"/></svg>
+    <svg class="stk stk--bolt" viewBox="0 0 80 80" aria-hidden="true"><path d="M46 4 16 44h20l-6 32 34-44H44z" fill="#ff9a52" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>
+    <svg class="stk stk--star" viewBox="0 0 80 80" aria-hidden="true"><path d="M40 4l9 21 22-6-12 20 17 15-23 2-1 23-12-19-12 19-1-23-23-2 17-15L9 19l22 6z" fill="#ffbfe0" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></svg>
+    <h1><span>Every</span><span>stream,</span><span class="hl">kept.</span></h1>
+    <p class="lead">Each ewyoustink broadcast is saved the moment it ends, before Twitch lets it go.</p>
+    <div class="hero-actions"><a class="btn btn--yellow" href="#vods">Browse the VODs</a><a class="btn" href="#repos">See the code</a></div>
+    <p class="hero-stats" id="stats"></p>
+  </section>
+
+  <section class="band band--cream" id="vods" aria-labelledby="vods-h"><div class="container">
+    <div class="head">
+      <h2 id="vods-h">All VODs</h2>
+      <div class="tools">
+        <div class="tabs" role="group" aria-label="Sort streams"><button type="button" data-sort="recent" aria-pressed="true">Recent</button><button type="button" data-sort="popular" aria-pressed="false">Popular</button></div>
+        <label class="visually-hidden" for="q">Search streams</label><input id="q" type="search" placeholder="Search titles" autocomplete="off">
+        <label class="visually-hidden" for="game">Category</label><select id="game" hidden><option value="">All games</option></select>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div></section>
+
+  <section class="band band--violet" aria-labelledby="how-h"><div class="container">
+    <div class="head"><h2 id="how-h">How it works</h2></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><h3>Detected</h3><p>Twitch is checked every 30 minutes for a finished stream.</p></li>
+      <li><span class="step-n">2</span><h3>Downloaded</h3><p>The full recording is copied at up to 720p.</p></li>
+      <li><span class="step-n">3</span><h3>Stored</h3><p>The file goes to Cloudflare R2, safe from Twitch expiry.</p></li>
+      <li><span class="step-n">4</span><h3>Published</h3><p>The index updates and the stream shows up above.</p></li>
+    </ol>
+  </div></section>
+
+  <section class="band band--mint" id="repos" aria-labelledby="repos-h"><div class="container">
+    <div class="head"><h2 id="repos-h">The code</h2></div>
+    <div class="repos" id="repo-list"></div>
+  </div></section>
+</main>
+
+<footer class="band band--yellow"><div class="container">
+  <p class="big">ewyoustink</p>
+  <p>Twitch removes copyrighted music from some VODs, so those parts stay silent here too.</p>
+  <div class="footer-links"><a class="btn btn--blue" id="f-twitch" href="https://twitch.tv/ewyoustink">Follow on Twitch</a><a class="btn btn--white" id="f-github" href="https://github.com/">GitHub</a></div>
+</div></footer>
+
+<script src="vendor/three.min.js"></script><script src="js/ribbon.js"></script>
+<script src="js/dom.js"></script><script src="js/vods.js"></script><script src="js/repos.js"></script><script src="js/app.js"></script>
+</body>
+</html>

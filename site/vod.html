@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream: ewyoustink archive</title>
+<meta name="claude:search" content="A single archived Twitch stream page in a bright sticker-book style, with a video player and links to the older and newer streams.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<canvas id="ribbon" aria-hidden="true"></canvas>
+<header class="bar"><div class="container">
+  <a class="logo" href="index.html">ewyoustink</a>
+  <nav class="nav" aria-label="Main"><a href="index.html#vods" id="back">VODs</a><a href="index.html#repos">Code</a></nav>
+</div></header>
+<main class="container player-wrap"><div class="panel" id="player"></div></main>
+<script src="vendor/three.min.js"></script><script src="js/ribbon.js"></script>
+<script src="js/dom.js"></script><script src="js/vods.js"></script><script src="js/chat.js"></script><script src="js/player.js"></script>
+<script>
+(function () {
+  var p = new URLSearchParams(location.search), demo = p.has('demo'), qs = demo ? '?demo' : '';
+  fetch(demo ? 'data/vods.sample.json' : 'data/vods.json').then(function (r) { return r.json(); }).catch(function () { return []; })
+    .then(function (vods) { Player.renderPlayer(document.getElementById('player'), vods, p.get('id') || '', qs); });
+})();
+</script>
+</body>
+</html>

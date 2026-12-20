@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ewyoustink | stream archive</title>
+<meta name="description" content="Every ewyoustink stream, kept: a curved gallery of past broadcasts with chat replay, plus the code behind it.">
+<style>
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2")}
+
+:root{--txt:#e7e4ee;--mute:rgba(231,228,238,.56);--base:#0f0e14}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--base);color:var(--txt);font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:400}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+#cross{position:fixed;left:50%;top:76%;width:16vw;aspect-ratio:1912/1080;transform:translate(-50%,-50%);mix-blend-mode:screen;z-index:3;cursor:pointer;transition:opacity .4s}
+.ui,.lnk,#title,#rule,.lab{position:fixed;z-index:2}
+.ui,.lnk,button.lnk{font:inherit;font-size:max(9px,.74vw);letter-spacing:.04em;text-transform:uppercase;color:var(--txt);text-decoration:none;background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}
+.lnk{position:fixed;z-index:4}
+.lnk::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.lnk:hover::after,.lnk:focus-visible::after{transform:scaleX(1);transform-origin:left}
+.lnk:focus-visible{outline:1px solid var(--txt);outline-offset:4px}
+#n-lab{left:31.1%;top:1.7%}#n-grid{left:37.5%;top:4.5%}#n-about{left:61.6%;top:4.5%}#n-talk{left:66.4%;top:1.7%}
+#logo{position:fixed;left:50%;top:.6%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--txt);text-decoration:none}
+#logo svg{width:max(20px,2.2vw);height:auto;display:block}
+#logo span{font-size:max(8px,.62vw);letter-spacing:.12em}
+.foot{bottom:2.1%}
+#f-sfx{left:1.1%;display:flex;align-items:center;gap:.5em}
+#f-sfx svg{width:1.3em;height:1.3em}
+#f-sfx .waves{opacity:0;transition:opacity .3s}#f-sfx[aria-pressed="true"] .waves{opacity:1}
+#f-hub{left:29.1%}#f-name{left:50%;transform:translateX(-50%)}#f-copy{left:68.8%}
+#pal{position:fixed;right:1%;bottom:2.1%;z-index:4;list-style:none;margin:0;padding:0;text-align:right;font-size:max(8px,.66vw);line-height:1.18;letter-spacing:.04em;text-transform:uppercase}
+#pal button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--txt);background:none;border:0;padding:0;cursor:pointer;opacity:.6}
+#pal button[aria-pressed="true"]{opacity:1}
+#pal button[aria-pressed="true"]::before{content:"▪ "}
+#title{left:29%;top:85.7%;transform:translateY(-50%);font-size:4.5vw;font-weight:400;letter-spacing:.02em;white-space:pre;margin:0;line-height:1;transition:opacity .4s;pointer-events:none}
+#rule{left:57.1%;top:89.7%;width:13.8%;height:1px;background:rgba(231,228,238,.5);transition:opacity .4s;pointer-events:none}
+#tick{position:absolute;top:-3px;left:0;width:1px;height:7px;background:var(--txt);transition:left .6s cubic-bezier(.16,1,.3,1)}
+.lab{left:0;top:0;transform-origin:0 100%;font-size:max(8px,.62vw);letter-spacing:.06em;color:rgba(231,228,238,.62);text-transform:uppercase;white-space:nowrap;pointer-events:none;will-change:transform;z-index:2;transition:opacity .3s}
+body.grid #title,body.grid #rule,body.grid #cross{opacity:0;pointer-events:none}
+#toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);z-index:9;background:rgba(15,14,20,.88);border:1px solid rgba(231,228,238,.4);padding:14px 22px;font-size:max(11px,.9vw);letter-spacing:.06em;text-transform:uppercase;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#ov,#pn{position:fixed;inset:0;z-index:8;background:rgba(15,14,20,.95);clip-path:inset(50% 0 50% 0);pointer-events:none;transition:clip-path .7s cubic-bezier(.77,0,.18,1);overflow:auto}
+#ov.open,#pn.open{clip-path:inset(0);pointer-events:auto}
+#ov{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:3vw;padding:9vh 5vw 6vh;align-items:start}
+#pl-main{min-width:0}
+#pl-video{position:relative;aspect-ratio:16/9;background:#000;border-radius:.6vw;overflow:hidden}
+#vid{width:100%;height:100%;display:block;background:#000}
+#ov-blocks{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(5,1fr);pointer-events:none}
+#ov-blocks i{background:#0f0e14;transition:opacity .25s}
+#pl-meta{margin-top:2.2vh}
+#ov-num{display:block;color:var(--mute);font-size:max(10px,.8vw);letter-spacing:.06em;text-transform:uppercase}
+#ov-label{margin:.3em 0 .3em;font-size:3.4vw;font-weight:400;letter-spacing:.02em;line-height:1;text-transform:uppercase}
+#ov-desc{margin:0;max-width:60ch;line-height:1.7;font-size:max(12px,.95vw)}
+#pl-facts{display:flex;flex-wrap:wrap;gap:.4em 1.6em;margin:1.1em 0 .6em;font-size:max(10px,.8vw);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+#pl-note{margin:0 0 1.2em;font-size:max(10px,.75vw);color:var(--mute)}
+#pl-nav{display:flex;gap:2em}
+#pl-nav .lnk{position:relative;z-index:1}
+#chat{min-width:0;border:1px solid rgba(231,228,238,.3);border-radius:.6vw;display:flex;flex-direction:column;height:min(78vh,720px);overflow:hidden}
+#chat h3{margin:0;padding:.9em 1.1em;font-weight:400;font-size:max(10px,.8vw);letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid rgba(231,228,238,.2)}
+#chat-list{flex:1;overflow:hidden;padding:.8em 1.1em;display:flex;flex-direction:column;justify-content:flex-end;gap:.45em;font-size:max(11px,.85vw);line-height:1.45}
+#chat-list:empty::before{content:"Press play and the chat replays in sync with the video.";color:var(--mute)}
+#chat-list b{font-weight:500}
+.emo{display:inline-block;border:1px solid rgba(231,228,238,.4);border-radius:3px;padding:0 .3em;font-size:.85em}
+#pn{padding:11vh 6vw 8vh}
+#pn h2{margin:0 0 .3em;font-size:4.5vw;font-weight:400;letter-spacing:.02em;line-height:1;text-transform:uppercase;overflow-wrap:break-word}
+#pn .sub{color:var(--mute);margin:0 0 4vh;max-width:60ch;line-height:1.7;font-size:max(12px,.95vw)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:1.2vw}
+.pcard{border:1px solid rgba(231,228,238,.3);border-radius:.6vw;padding:1.1em 1.2em;min-width:0}
+.pcard b{display:block;font-weight:500;font-size:max(13px,1vw);margin-bottom:.4em;overflow-wrap:anywhere}
+.pcard p{margin:0 0 .8em;line-height:1.6;color:var(--mute);font-size:max(11px,.85vw)}
+.pcard small{font-size:max(10px,.75vw);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.pcard .step{display:block;font-size:3.4vw;line-height:1;font-weight:400;margin-bottom:.4em}
+#fb{position:fixed;left:50%;top:10.6%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:1.8em;font-size:max(9px,.74vw);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+#fb button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--txt);background:none;border:0;padding:0;cursor:pointer;opacity:.6}
+#fb button[aria-pressed="true"]{opacity:1}
+#fb button[aria-pressed="true"]::before{content:"\25AA "}
+#fb button:focus-visible,#fb input:focus-visible,#fb select:focus-visible{outline:1px solid var(--txt);outline-offset:4px}
+#fb label{display:flex;gap:.6em;align-items:center;color:var(--mute)}
+#fb input,#fb select{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--txt);background:transparent;border:0;border-bottom:1px solid rgba(231,228,238,.5);border-radius:0;padding:2px 0;width:9em}
+#fb select{width:auto;max-width:12em}
+#fb select option{background:#0f0e14;color:#e7e4ee}
+#fb input::placeholder{color:rgba(231,228,238,.4)}
+#live{left:1.1%;top:1.7%;display:block;max-width:26vw;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(231,228,238,.5);border-radius:99px;padding:.5em .95em;background:rgba(15,14,20,.6)}
+#live::after{display:none}
+#live b{font-weight:500;color:#ff9ac1;margin-right:.7em}
+#ov-close{position:fixed;right:1.6%;top:2.4%;z-index:9}
+@media (max-width:759px){
+#n-lab,#f-hub,#f-copy{display:none}
+#n-grid{left:6%;top:4.5%}#n-about{left:auto;right:6%;top:4.5%}
+#title{left:6%;top:82%;font-size:10vw}
+#rule{left:6%;top:89%;width:50%}
+#cross{width:46vw;top:70%}
+#ov{grid-template-columns:1fr;gap:3vh;padding:9vh 5vw 6vh}
+#ov-label{font-size:11vw}
+#chat{height:36vh}
+#pn{padding:11vh 6vw 8vh}
+#pn h2{font-size:11vw}
+.pcard .step{font-size:9vw}
+#fb{top:10.5%;flex-wrap:wrap;justify-content:center;gap:.5em 1.3em;width:92vw}
+#fb input{width:7em}
+#live{left:3%;top:.8%;max-width:36vw}
+#n-grid,#n-about,#n-talk{top:5.6%}
+#n-talk{left:63%}
+.ui,.lnk,button.lnk{font-size:11px}
+#pal{font-size:9px}
+}
+@media (prefers-reduced-motion:reduce){#tick,#ov{transition-duration:.01ms}}
+#live[hidden],#fb[hidden],#game-wrap[hidden]{display:none}
+.emo-img{height:1.5em;vertical-align:middle}
+#pn a.plink{color:var(--txt);text-underline-offset:4px}
+#pn a.pcard{display:block;color:inherit;text-decoration:none}
+#pn a.pcard:hover,#pn a.pcard:focus-visible{border-color:var(--txt);outline:0}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="cross" width="956" height="540" aria-label="Spinning cross. Click to jump ahead in the strip." role="button" tabindex="0"></canvas>
+
+<button class="lnk" id="n-lab" type="button">ALL VODS</button>
+<button class="lnk" id="n-grid" type="button" aria-pressed="false">LIST/GRID</button>
+<a id="logo" href="https://twitch.tv/ewyoustink" aria-label="ewyoustink on Twitch">
+  <svg viewBox="0 0 40 46" fill="none" stroke="#e7e4ee" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M20 2v26M12 9h16"/><circle cx="20" cy="30" r="7"/><circle cx="20" cy="30" r="2.4"/><path d="M10 30h-5M35 30h-5M17 37l-4 7M23 37l4 7"/></svg>
+  <span>EYS</span>
+</a>
+<button class="lnk" id="n-about" type="button">ABOUT</button>
+<button class="lnk" id="n-talk" type="button">CODE</button>
+<a class="lnk" id="live" href="https://twitch.tv/ewyoustink" target="_blank" rel="noopener" hidden><b>LIVE NOW</b>Watch on Twitch</a>
+<div id="fb"><button type="button" data-sort="recent" aria-pressed="true">Recent</button><button type="button" data-sort="popular" aria-pressed="false">Popular</button><label>Search<input id="q" type="search" placeholder="title or game" autocomplete="off"></label><label id="game-wrap">Game<select id="game"><option value="">All</option></select></label></div>
+
+<button class="ui foot lnk" id="f-sfx" type="button" aria-pressed="false" style="position:fixed;bottom:2.1%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><g class="waves"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></g></svg>SFX</button>
+<span class="ui foot" id="f-hub"></span>
+<span class="ui foot" id="f-name">EWYOUSTINK</span>
+<a class="lnk foot" id="f-copy" href="https://twitch.tv/ewyoustink" target="_blank" rel="noopener">TWITCH</a>
+<ul id="pal" aria-label="Background colour">
+  <li><button type="button" data-c="0">Black</button></li><li><button type="button" data-c="1">Red</button></li>
+  <li><button type="button" data-c="2" aria-pressed="true">Green</button></li><li><button type="button" data-c="3">Yellow</button></li><li><button type="button" data-c="4">Blue</button></li>
+</ul>
+
+<h1 id="title" aria-live="off">LATE NGHT</h1>
+<div id="rule"><div id="tick"></div></div>
+
+<div id="toast" role="status"></div>
+<div id="ov" role="dialog" aria-modal="true" aria-label="Stream player">
+  <div id="pl-main">
+    <div id="pl-video"><video id="vid" controls playsinline preload="metadata"></video><div id="ov-blocks"></div></div>
+    <div id="pl-meta">
+      <small id="ov-num"></small><h2 id="ov-label"></h2><p id="ov-desc"></p>
+      <div id="pl-facts"></div>
+      <p id="pl-note"></p>
+      <div id="pl-nav"><button class="lnk" id="pl-prev" type="button">PREV</button><button class="lnk" id="pl-next" type="button">NEXT</button></div>
+    </div>
+  </div>
+  <aside id="chat" aria-label="Chat replay"><h3>Chat replay</h3><div id="chat-list"></div></aside>
+</div>
+<div id="pn" role="dialog" aria-modal="true" aria-label="Panel"><div id="pn-in"></div></div>
+<button class="lnk" id="ov-close" type="button" style="display:none">CLOSE</button>
+
+<script src="../vendor/three.min.js"></script>
+<script>
+(async function () {
+'use strict';
+if (!window.THREE) { document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:0;display:grid;place-items:center;margin:0">three.js could not be loaded.</p>'); return; }
+const T = THREE;
+const $ = (s) => document.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+/* ---------- data: the same files the main site reads ---------- */
+const ROOT = new URL('../', location.href);
+const abs = (u) => { try { return new URL(u, ROOT).href; } catch (e) { return ''; } };
+const getJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const demo = new URLSearchParams(location.search).has('demo');
+const CFG = (await getJson(abs('data/config.json'))) || {};
+const channel = CFG.channel || 'ewyoustink';
+const ghUser = CFG.github_user && CFG.github_user !== 'CHANGE_ME' ? String(CFG.github_user) : null;
+let raw = (await getJson(abs(demo ? 'data/vods.sample.json' : 'data/vods.json'))) || [];
+if (!Array.isArray(raw)) raw = [];
+const empty = raw.length === 0;
+
+function shortCode(title) {
+  const words = String(title).toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
+  let code = '';
+  for (const w of words) { const next = code ? code + ' ' + w : w; if (next.length <= 9) code = next; else break; }
+  return code || (words[0] || 'STREAM').slice(0, 9);
+}
+const VODS = empty
+  ? Array.from({ length: 10 }, (_, i) => ({ id: 'x' + i, code: 'NXT STRM', title: 'The archive starts with your next stream.', game: '', date: '', dur: 0, views: 0, video: '', thumb: '', chat: '', placeholder: true }))
+  : raw.map((v) => ({ id: String(v.id), code: shortCode(v.title || ''), title: v.title || 'Untitled stream', game: v.game || '', date: v.date || '', dur: +v.duration_s || 0, views: +v.views || 0,
+      video: v.video_url ? abs(v.video_url) : '', thumb: v.thumb_url ? abs(v.thumb_url) : '', chat: v.chat_url ? abs(v.chat_url) : '' }));
+const STEPS = [
+  ['Stream ends', 'Twitch saves the broadcast. The archiver notices within 30 minutes.'],
+  ['Download', 'The video and the full chat are downloaded, the video capped at 720p.'],
+  ['Store', 'Both go into your own Cloudflare R2 bucket, before Twitch deletes them.'],
+  ['Publish', 'The list updates and the new stream shows up here with chat replay.']
+];
+let sortMode = 'recent', query = '', gameSel = '';
+const matches = (v) => (!gameSel || v.game === gameSel) && (!query || (v.title + ' ' + v.code + ' ' + v.game).toLowerCase().includes(query));
+function computeList() { const l = VODS.map((v, i) => i).filter((i) => matches(VODS[i])); l.sort((a, b) => (sortMode === 'popular' ? VODS[b].views - VODS[a].views : (VODS[b].date > VODS[a].date ? 1 : VODS[b].date < VODS[a].date ? -1 : a - b))); return l; }
+const RING = 24;
+let curList = computeList();
+const fmtDur = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? h + 'h ' + String(m).padStart(2, '0') + 'm' : m + 'm'; };
+const fmtDate = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
+const fmtViews = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(n));
+
+
+const PW = 512, PH = 752;
+function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const P = [
+ (g, r) => { g.fillStyle = '#050507'; g.fillRect(0, 0, PW, PH);
+   const gr = g.createLinearGradient(120, 0, 400, 0); gr.addColorStop(0, '#1b1b1f'); gr.addColorStop(1, '#d9d9df'); g.fillStyle = gr;
+   g.beginPath(); g.ellipse(262, 320, 118, 168, .12, 0, 7); g.fill(); g.fillRect(205, 450, 100, 220);
+   for (let i = 0; i < 70; i++) { const y = r() * PH, h = 2 + r() * 16, dx = (r() - .5) * 90; g.drawImage(g.canvas, 0, y, PW, h, dx, y, PW, h); g.fillStyle = r() < .5 ? 'rgba(0,255,240,.6)' : 'rgba(255,0,200,.55)'; g.fillRect(0, y, PW, 2); } },
+ (g, r) => { const b = g.createLinearGradient(0, 0, 0, PH); b.addColorStop(0, '#0a0620'); b.addColorStop(1, '#1a0a30'); g.fillStyle = b; g.fillRect(0, 0, PW, PH);
+   g.fillStyle = '#fff'; for (let i = 0; i < 160; i++) { g.globalAlpha = r(); g.fillRect(r() * PW, r() * PH, 2, 2); } g.globalAlpha = 1; g.globalCompositeOperation = 'screen';
+   [[220, 300, 150, '#ff8a1f'], [320, 420, 130, '#ff3d8b'], [200, 470, 110, '#7a3cff'], [300, 260, 80, '#ffd23f']].forEach(([x, y, rr, c]) => { const q = g.createRadialGradient(x, y, 0, x, y, rr); q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }); g.globalCompositeOperation = 'source-over'; },
+ (g, r) => { g.fillStyle = '#000'; g.fillRect(0, 0, PW, PH); const bay = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
+   const c = 8; for (let y = 0; y < PH / c; y++) for (let x = 0; x < PW / c; x++) { const dx = (x * c - 256) / 190, dy = (y * c - 300) / 250; let v = Math.max(0, 1 - Math.hypot(dx, dy)) * 1.15 + (x * c > 200 ? .0 : -.12); if (bay[(y % 8) * 8 + (x % 8)] / 64 < v) { g.fillStyle = '#f4f4f4'; g.fillRect(x * c, y * c, c, c); } } },
+ (g, r) => { g.fillStyle = '#1f3cff'; g.fillRect(0, 0, PW, PH); const s = 26, cols = 8, rows = 9, ox = (PW - cols * 2 * s) / 2, oy = 190;
+   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const on = r() < .62; if (!on) continue; g.fillStyle = r() < .2 ? '#0a0a0a' : '#ff2d2d'; g.fillRect(ox + (cols + x) * s, oy + y * s, s, s); g.fillRect(ox + (cols - 1 - x) * s, oy + y * s, s, s); }
+   g.fillStyle = '#fff'; g.fillRect(ox + 6 * s, oy + 2 * s, s, s); g.fillRect(ox + 9 * s, oy + 2 * s, s, s); },
+ (g, r) => { g.fillStyle = '#030304'; g.fillRect(0, 0, PW, PH); g.lineWidth = 24; const sg = g.createLinearGradient(80, 180, 440, 560); sg.addColorStop(0, '#fafafa'); sg.addColorStop(.4, '#5d6068'); sg.addColorStop(.6, '#f1f1f6'); sg.addColorStop(1, '#3b3d44'); g.strokeStyle = sg;
+   for (let k = 0; k < 3; k++) { g.save(); g.translate(256, 360); g.rotate(k * 1.047 + .2); g.beginPath(); g.ellipse(0, 0, 150, 82, 0, 0, 7); g.stroke(); g.restore(); }
+   g.fillStyle = 'rgba(231,228,238,.7)'; g.font = '10px monospace'; for (let i = 0; i < 6; i++) g.fillText('X:' + (r() * 99 | 0) + ' Y:' + (r() * 99 | 0), 24, 60 + i * 12); },
+ (g, r) => { g.fillStyle = '#efe9dc'; g.fillRect(0, 0, PW, PH); g.fillStyle = '#111'; g.textBaseline = 'top';
+   for (let i = 0; i < 4; i++) { g.save(); g.translate(20 + (r() - .5) * 14, 70 + i * 168); g.scale(.62, 1); g.font = '900 190px Impact, "Arial Black", sans-serif'; g.fillText(['STR', 'EAM', 'KEP', 'T.'][i], 0, 0); g.restore(); }
+   for (let i = 0; i < 1400; i++) { g.fillStyle = r() < .5 ? 'rgba(0,0,0,.25)' : 'rgba(239,233,220,.6)'; g.fillRect(r() * PW, r() * PH, 1 + r() * 2, 1 + r() * 2); } },
+ (g, r) => { g.fillStyle = '#07141a'; g.fillRect(0, 0, PW, PH); const s = 34;
+   for (let row = 0; row < 16; row++) for (let col = -1; col < 9; col++) { const x = 256 + (col - row / 2 - 1.5) * s * 1.5 + 0, y = 130 + row * s * .45 + col * s * .45 * 0; const h = (r() * 3 | 0) * 10; const cx = col * s * 1.5 - (row % 2) * s * .75 + 20, cy = 80 + row * s * .43;
+     const top = g.createLinearGradient(0, cy - h, 0, cy + s); g.fillStyle = r() < .12 ? '#ffe15a' : '#19e0b2'; g.beginPath(); g.moveTo(cx, cy - h); g.lineTo(cx + s * .75, cy + s * .22 - h); g.lineTo(cx, cy + s * .44 - h); g.lineTo(cx - s * .75, cy + s * .22 - h); g.fill();
+     g.fillStyle = '#0c7f78'; g.beginPath(); g.moveTo(cx - s * .75, cy + s * .22 - h); g.lineTo(cx, cy + s * .44 - h); g.lineTo(cx, cy + s * .9); g.lineTo(cx - s * .75, cy + s * .68); g.fill();
+     g.fillStyle = '#0a4d52'; g.beginPath(); g.moveTo(cx + s * .75, cy + s * .22 - h); g.lineTo(cx, cy + s * .44 - h); g.lineTo(cx, cy + s * .9); g.lineTo(cx + s * .75, cy + s * .68); g.fill(); } },
+ (g, r) => { g.fillStyle = '#020503'; g.fillRect(0, 0, PW, PH); g.strokeStyle = '#37ff6b'; g.lineWidth = 2; const cx = 256, cy = 330, R = 170;
+   for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(cx, cy, R * Math.abs(Math.cos(i * .35)), R, 0, 0, 7); g.stroke(); }
+   for (let i = -4; i <= 4; i++) { const y = cy + i * R / 4.4, w = Math.sqrt(Math.max(0, R * R - (y - cy) ** 2)); g.beginPath(); g.ellipse(cx, y, w, w * .22, 0, 0, 7); g.stroke(); }
+   const pud = g.createRadialGradient(cx, 600, 0, cx, 600, 190); pud.addColorStop(0, 'rgba(55,255,107,.9)'); pud.addColorStop(1, 'rgba(55,255,107,0)'); g.fillStyle = pud; g.beginPath(); g.ellipse(cx, 600, 200, 46, 0, 0, 7); g.fill(); },
+ (g, r) => { const b = g.createLinearGradient(0, 0, PW, PH); b.addColorStop(0, '#ffd1f0'); b.addColorStop(.5, '#cfe7ff'); b.addColorStop(1, '#d7ffe9'); g.fillStyle = b; g.fillRect(0, 0, PW, PH);
+   for (let i = 0; i < 46; i++) { const hue = (i * 9 + 180) % 360; g.strokeStyle = `hsla(${hue},85%,${55 + (i % 3) * 8}%,.5)`; g.lineWidth = 7; g.beginPath(); for (let x = -10; x <= PW + 10; x += 8) { const y = 120 + i * 13 + Math.sin(x * .018 + i * .35) * 50 + Math.sin(x * .007 + i) * 30; x === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); } },
+ (g, r) => { g.fillStyle = '#f4ff3c'; g.fillRect(0, 0, PW, PH); g.fillStyle = '#050505';
+   for (let y = 0; y < PH; y += 14) for (let x = 0; x < PW; x += 14) { const d = Math.hypot(x - 256, y - 640) / 380, rad = Math.max(0, 6.2 * (1 - d)); if (rad > .4) { g.beginPath(); g.arc(x + 7 + (y / 14 % 2) * 3, y + 7, rad, 0, 7); g.fill(); } }
+   g.font = '900 150px "JetBrains Mono", monospace'; g.textBaseline = 'alphabetic'; g.fillText('0x', 18, 250); g.fillText('7F', 18, 400); }
+];
+
+const rngDummy = 0;
+const cv = $('#gl');
+const renderer = new T.WebGLRenderer({ canvas: cv, antialias: false, alpha: false });
+const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const sceneA = new T.Scene(), sceneB = new T.Scene();
+let W = 0, H = 0, DPR = 1, mobile = false, CARD_W = 0, PITCH = 0, GAP = 0, rt = null;
+const uBase = { value: new T.Vector3(.059, .055, .078) };
+const baseTarget = new T.Vector3(.059, .055, .078);
+const uRes = { value: new T.Vector2(1, 1) };
+
+const bgMat = new T.ShaderMaterial({
+  depthTest: false, depthWrite: false, uniforms: { uBase, uRes },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
+  fragmentShader: `precision highp float; varying vec2 vUv; uniform vec3 uBase; uniform vec2 uRes;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+    void main(){ float d = length((vUv-.5)*vec2(uRes.x/uRes.y,1.))/1.0; vec3 c = uBase*(1.+.25*(1.-clamp(d,0.,1.)));
+      c += (h(gl_FragCoord.xy)-.5)*.012; gl_FragColor = vec4(c,1.); }`
+});
+const bg = new T.Mesh(new T.PlaneGeometry(2, 2), bgMat); bg.frustumCulled = false; bg.renderOrder = 0; sceneA.add(bg);
+
+const cardVS = `
+  uniform float uX, uS, uGrid, uCardW, uMobile; uniform vec2 uRes; uniform vec4 uGR;
+  varying vec2 vUv; varying vec2 vSize;
+  void main(){
+    vUv = uv; float W=uRes.x, H=uRes.y;
+    float k = uMobile>.5 ? 1.6 : 1.0; float topB = uMobile>.5 ? .26 : .217; float botB = uMobile>.5 ? .60 : .659;
+    float cpx = W*.5 + uX*W;
+    float topC = H*(topB - .03*k*smoothstep(.30,.45,abs(uX)));
+    float botY = H*(botB - .135*k*smoothstep(.12,.39,abs(uX)));
+    float vx = cpx + position.x*uCardW*uS;
+    float dxn = (vx - W*.5)/W;
+    float topY = H*(topB - .03*k*smoothstep(.30,.45,abs(dxn)));
+    float py = topY + (.5-position.y)*(botY-topY);
+    float cy = (topC+botY)*.5; py = cy + (py-cy)*uS;
+    vec2 strip = vec2(vx,py);
+    vec2 grid = vec2(uGR.x + (position.x+.5)*uGR.z, uGR.y + (.5-position.y)*uGR.w);
+    vec2 pp = mix(strip, grid, uGrid);
+    vSize = mix(vec2(uCardW*uS, (botY-topC)*uS), uGR.zw, uGrid);
+    gl_Position = vec4(pp.x/W*2.-1., 1.-pp.y/H*2., 0., 1.);
+  }`;
+const cardFS = `
+  precision highp float; varying vec2 vUv; varying vec2 vSize;
+  uniform sampler2D uTex; uniform float uLoaded, uRev, uSeed, uHover, uAlpha, uAsp;
+  float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+  vec2 crop(vec2 u){ vec2 c=u-.5; float ca=vSize.x/vSize.y; if(uAsp>ca) c.x*=ca/uAsp; else c.y*=uAsp/ca; return c+.5; }
+  void main(){
+    vec2 p = (vUv-.5)*vSize; vec2 b = vSize*.5; float r = .048*vSize.x; vec2 q = abs(p)-b+r;
+    float d = length(max(q,0.)) + min(max(q.x,q.y),0.) - r; float a = 1.-smoothstep(-.8,.8,d);
+    vec3 col = uLoaded>.5 ? texture2D(uTex, crop(vUv)).rgb : vec3(.05);
+    vec2 g = vec2(5.,7.); vec2 cell = floor(vUv*g); float rr = hash(cell+uSeed)*.92+.04;
+    if (rr > uRev) col = vec3(.043,.043,.058);
+    else if (rr > uRev-.12) { vec3 px = uLoaded>.5 ? texture2D(uTex,crop((cell+.5)/g)).rgb*.8 : vec3(.04); col = mix(col, px, .85); }
+    col *= 1. + .08*uHover;
+    gl_FragColor = vec4(col, a*uAlpha);
+  }`;
+
+const cardGeo = new T.PlaneGeometry(1, 1, 48, 1);
+const cards = [];
+for (let i = 0; i < RING; i++) {
+  const mat = new T.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false, vertexShader: cardVS, fragmentShader: cardFS,
+    uniforms: { uX: { value: 0 }, uS: { value: 1 }, uGrid: { value: 0 }, uCardW: { value: 100 }, uMobile: { value: 0 }, uRes: uRes, uGR: { value: new T.Vector4() },
+      uTex: { value: null }, uAsp: { value: .68 }, uLoaded: { value: 0 }, uRev: { value: 0 }, uSeed: { value: Math.random() * 50 }, uHover: { value: 0 }, uAlpha: { value: 1 } }
+  });
+  const mesh = new T.Mesh(cardGeo, mat); mesh.frustumCulled = false; mesh.renderOrder = 1 + i; sceneA.add(mesh);
+  const lab = document.createElement('div'); lab.className = 'lab'; document.body.appendChild(lab);
+  cards.push({ i, vi: -1, gridSlot: -1, mesh, mat, lab, x: 0, s: 1, hover: 0, vis: false, start: 0, dur: 750, rev: 0, labH: 12 });
+}
+
+/* post-process: glass slab */
+const postMat = new T.ShaderMaterial({
+  depthTest: false, depthWrite: false,
+  uniforms: { uTex: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uTime: { value: 0 } },
+  vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
+  fragmentShader: `precision highp float; uniform sampler2D uTex; uniform vec2 uRes; uniform float uTime;
+    vec3 scene(vec2 p){ return texture2D(uTex, clamp(p/uRes, vec2(.001), vec2(.999))).rgb; }
+    float sdf(vec2 px){ float m=min(uRes.x,uRes.y); float rad=.22*m; vec2 p=px-uRes*.5; vec2 b=uRes*.5-rad; vec2 q=abs(p)-b; return length(max(q,0.))+min(max(q.x,q.y),0.)-rad; }
+    void main(){
+      vec2 px = gl_FragCoord.xy; vec2 uv = px/uRes; float m = min(uRes.x,uRes.y);
+      float d = -sdf(px); float rim = .17*m*(1.+.3*smoothstep(.25,0.,uv.y));
+      float t = clamp(1.-d/rim,0.,1.);
+      vec2 n = normalize(vec2(sdf(px+vec2(1.,0.))-sdf(px-vec2(1.,0.)), sdf(px+vec2(0.,1.))-sdf(px-vec2(0.,1.)))+vec2(1e-5));
+      float off = t*t*rim*.46; vec2 tg = vec2(-n.y,n.x); float spread = t*t*t*.003*m; vec3 acc = vec3(0.);
+      for(int k=-2;k<=2;k++){ vec2 s = tg*spread*float(k);
+        acc.r += scene(px - n*off*1.06 + s).r; acc.g += scene(px - n*off + s).g; acc.b += scene(px - n*off*.94 + s).b; }
+      vec3 col = acc/5.;
+      float T = uTime; float ang = atan((px.y-uRes.y*.5)/uRes.y, (px.x-uRes.x*.5)/uRes.x);
+      float lr = .5+.5*(.62*sin(2.*ang+.55*T)+.38*sin(3.*ang-.41*T+1.7));
+      float lg = .5+.5*(.62*sin(2.*ang-.47*T+2.3)+.38*sin(ang-.33*T+4.1));
+      float lb = .5+.5*(.62*sin(ang+.38*T+4.6)+.38*sin(3.*ang+.52*T+.9));
+      float R = smoothstep(.32,.9,lr), G = smoothstep(.32,.9,lg), B = smoothstep(.32,.9,lb); G *= 1.-.65*R;
+      vec3 L = vec3(R,G,B);
+      float xe = min(px.x, uRes.x-px.x); float bot = px.y; float top = uRes.y-px.y;
+      float k = clamp(min(min(xe/(.12*uRes.x), bot/(.19*uRes.y)), top/(.09*uRes.y)),0.,1.);
+      float mask = pow(1.-k,1.7);
+      vec3 light = L + vec3(.16,.15,.34); light = mix(light, vec3(dot(light,vec3(.3333))), .12);
+      col += light*mask*.34;
+      gl_FragColor = vec4(col,1.);
+    }`
+});
+const quad = new T.Mesh(new T.PlaneGeometry(2, 2), postMat); quad.frustumCulled = false; sceneB.add(quad);
+
+/* ---------- layout ---------- */
+let gridRects = [];
+function layout() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2); mobile = W < 760;
+  renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
+  if (rt) rt.dispose();
+  rt = new T.WebGLRenderTarget(Math.round(W * DPR), Math.round(H * DPR), { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, depthBuffer: false });
+  uRes.value.set(W, H); postMat.uniforms.uRes.value.set(W * DPR, H * DPR); postMat.uniforms.uTex.value = rt.texture;
+  CARD_W = (mobile ? .30 : .174) * W; PITCH = mobile ? .31 : .1786; GAP = .0046;
+  gridRects = [];
+  if (!mobile) { const cw = .13 * W, ch = cw / .68, gp = .012 * W, tw = 5 * cw + 4 * gp, th = 2 * ch + gp, x0 = (W - tw) / 2, y0 = (H - th) / 2;
+    for (let k = 0; k < 10; k++) gridRects.push([x0 + (k % 5) * (cw + gp), y0 + Math.floor(k / 5) * (ch + gp), cw, ch]); }
+  else { const cw = .40 * W, ch = cw / .68, gp = .03 * W, tw = 2 * cw + gp, th = 5 * ch + 4 * gp, sc = Math.min(1, (H * .86) / th), cw2 = cw * sc, ch2 = ch * sc, gp2 = gp * sc, x0 = (W - (2 * cw2 + gp2)) / 2, y0 = (H - (5 * ch2 + 4 * gp2)) / 2;
+    for (let k = 0; k < 10; k++) gridRects.push([x0 + (k % 2) * (cw2 + gp2), y0 + Math.floor(k / 2) * (ch2 + gp2), cw2, ch2]); }
+  cards.forEach((c) => { c.mat.uniforms.uCardW.value = CARD_W; c.mat.uniforms.uMobile.value = mobile ? 1 : 0; });
+}
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function cardPt(c, u, v) {   // CPU mirror of the vertex shader; u,v in 0..1 from the card's top-left
+  const k = mobile ? 1.6 : 1, topB = mobile ? .26 : .217, botB = mobile ? .60 : .659, ax = Math.abs(c.x);
+  const topC = H * (topB - .03 * k * sstep(.30, .45, ax)), botY = H * (botB - .135 * k * sstep(.12, .39, ax));
+  const vx = W * .5 + c.x * W + (u - .5) * CARD_W * c.s, dxn = (vx - W * .5) / W;
+  const topY = H * (topB - .03 * k * sstep(.30, .45, Math.abs(dxn)));
+  let py = topY + v * (botY - topY); const cy = (topC + botY) * .5; py = cy + (py - cy) * c.s;
+  const g = gridRects[Math.max(0, c.gridSlot)] || [0, 0, 1, 1], gx = g[0] + u * g[2], gy = g[1] + v * g[3], m = gridMix;
+  return { x: vx + (gx - vx) * m, y: py + (gy - py) * m };
+}
+
+/* ---------- textures: real thumbnail when there is one, a drawn poster until then ---------- */
+const texCache = new Map();
+function procCanvas(vi) {
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH; const g = c.getContext('2d');
+  P[vi % 10](g, rng(1000 + vi * 77));
+  if (!VODS[vi].placeholder) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, 150, 30); g.fillStyle = '#fff'; g.font = '500 15px "JetBrains Mono", monospace'; g.textBaseline = 'middle'; g.fillText('STRM ' + String(VODS.length - vi).padStart(3, '0'), 12, 15); }
+  return c;
+}
+function getTex(vi) {
+  let e = texCache.get(vi); if (e) return e;
+  const t = new T.CanvasTexture(procCanvas(vi)); t.minFilter = T.LinearFilter; t.generateMipmaps = false;
+  e = { tex: t, asp: PW / PH }; texCache.set(vi, e);
+  const v = VODS[vi];
+  if (v.thumb) {
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { const t2 = new T.Texture(im); t2.minFilter = T.LinearFilter; t2.generateMipmaps = false; t2.needsUpdate = true; e.tex.dispose(); e.tex = t2; e.asp = im.naturalWidth / im.naturalHeight; cards.forEach((c) => { if (c.vi === vi) setCardTex(c); }); };
+    im.src = v.thumb;
+  }
+  return e;
+}
+function setCardTex(c) { const e = getTex(c.vi), u = c.mat.uniforms; u.uTex.value = e.tex; u.uAsp.value = e.asp; u.uLoaded.value = 1; }
+
+/* ---------- state & input ---------- */
+let pos = 0, target = 0, gridMix = 0, gridOn = false, last = performance.now(), frame = 0, loadT = performance.now(), centreKey = '', T0 = performance.now();
+let down = false, dragged = false, sx = 0, startTarget = 0, lastSpeed = 0, sfx = false, actx = null, hoverIdx = -1;
+const wrap = (v, span) => ((v % span) + span * 1.5) % span - span / 2;
+const title = $('#title'), tick = $('#tick');
+function blip(f) { if (!sfx || !actx) return; try { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = .035; o.connect(g); g.connect(actx.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + .07); o.stop(actx.currentTime + .08); } catch (e) {} }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 1800); }
+
+let ovOpen = false, pnOpen = false;
+const anyOpen = () => ovOpen || pnOpen;
+addEventListener('wheel', (e) => { if (anyOpen()) return; e.preventDefault(); if (gridOn) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; target += d * .00042 * (mobile ? 2 : 1); }, { passive: false });
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeAll();
+  if (e.target.closest && e.target.closest('input,select,textarea')) return;
+  if (anyOpen() || gridOn) return;
+  if (e.target.closest && e.target.closest('button,a')) { if (e.key === 'Enter' || e.key === ' ') return; }
+  if (e.key === 'ArrowRight') target = Math.round(target / PITCH + 1) * PITCH;
+  if (e.key === 'ArrowLeft') target = Math.round(target / PITCH - 1) * PITCH;
+});
+cv.addEventListener('pointerdown', (e) => { down = true; dragged = false; sx = e.clientX; startTarget = target; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', (e) => {
+  if (down) { const dx = e.clientX - sx; if (Math.abs(dx) > 6) dragged = true; if (dragged && !gridOn) target = startTarget - dx / W * 1.1; }
+  const h = down ? -1 : hit(e.clientX, e.clientY); hoverIdx = gridOn ? -1 : h; cv.style.cursor = h >= 0 ? 'pointer' : 'default';
+});
+cv.addEventListener('pointerup', (e) => { down = false; if (!dragged) { const i = hit(e.clientX, e.clientY); if (i >= 0) { const vi = cards[i].vi; if (VODS[vi].placeholder) toast('NOTHING ARCHIVED YET'); else openPlayer(vi); } } });
+cv.addEventListener('pointerleave', () => { hoverIdx = -1; });
+function hit(px, py) {
+  let best = -1, bd = 1e9;
+  for (const c of cards) {
+    if (c.vi < 0 || (gridOn ? c.gridSlot < 0 : Math.abs(c.x) > .75)) continue;
+    const tl = cardPt(c, 0, 0), tr = cardPt(c, 1, 0), bl = cardPt(c, 0, 1), br = cardPt(c, 1, 1);
+    const xl = Math.min(tl.x, bl.x), xr = Math.max(tr.x, br.x); if (px < xl || px > xr) continue;
+    const u = (px - xl) / (xr - xl), ty = tl.y + (tr.y - tl.y) * u, by = bl.y + (br.y - bl.y) * u;
+    if (py >= ty && py <= by) { const d = Math.abs(c.x); if (d < bd) { bd = d; best = c.i; } }
+  }
+  return best;
+}
+
+/* ---------- player ---------- */
+let curVod = -1, chatRows = [], chatShown = 0;
+const vid = $('#vid');
+function chatRow(r) {
+  const row = mk('div'); const n = mk('b', null, String(r[1]) + ': ');
+  n.style.color = /^#[0-9a-fA-F]{6}$/.test(r[2]) ? r[2] : 'var(--txt)'; row.appendChild(n);
+  (Array.isArray(r[3]) ? r[3] : []).forEach((sg) => {
+    if (!Array.isArray(sg)) { row.appendChild(document.createTextNode(String(sg))); return; }
+    const id = String(sg[0]), name = String(sg[1]);
+    if (!/^[\w-]+$/.test(id)) { row.appendChild(mk('span', 'emo', name)); return; }
+    const im = document.createElement('img'); im.className = 'emo-img'; im.alt = name; im.title = name; im.loading = 'lazy';
+    im.src = 'https://static-cdn.jtvnw.net/emoticons/v2/' + id + '/default/dark/1.0';
+    im.addEventListener('error', () => im.replaceWith(mk('span', 'emo', name)));
+    row.appendChild(im);
+  });
+  return row;
+}
+function chatSync() {
+  const t = vid.currentTime; let lo = 0, hi = chatRows.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (chatRows[m][0] <= t) lo = m + 1; else hi = m; }
+  if (lo === chatShown) return;
+  const list = $('#chat-list');
+  if (lo < chatShown) { list.replaceChildren(); chatShown = 0; }
+  for (let k = chatShown; k < lo; k++) list.appendChild(chatRow(chatRows[k]));
+  chatShown = lo; while (list.children.length > 60) list.firstChild.remove();
+}
+function chatLoop() { if (!ovOpen) return; chatSync(); requestAnimationFrame(chatLoop); }
+function fillPlayer(vi) {
+  curVod = vi; const v = VODS[vi];
+  $('#ov-num').textContent = 'STREAM ' + String(VODS.length - vi).padStart(2, '0');
+  $('#ov-label').textContent = v.code; $('#ov-desc').textContent = v.title;
+  $('#pl-facts').replaceChildren(...[v.game, fmtDate(v.date), v.dur ? fmtDur(v.dur) : '', fmtViews(v.views) + ' views'].filter(Boolean).map((t) => mk('span', null, t)));
+  vid.pause();
+  if (v.video) { if (vid.getAttribute('src') !== v.video) vid.src = v.video; else { try { vid.currentTime = 0; } catch (e) {} } $('#pl-note').textContent = ''; }
+  else { vid.removeAttribute('src'); vid.load(); $('#pl-note').textContent = 'The video file for this stream is not available.'; }
+  try { const e = getTex(vi); vid.poster = v.thumb || (e.tex.image && e.tex.image.toDataURL ? e.tex.image.toDataURL('image/jpeg', .8) : ''); } catch (e) { vid.removeAttribute('poster'); }
+  const list = $('#chat-list'); list.replaceChildren(); chatShown = 0; chatRows = [];
+  if (!v.chat) list.appendChild(mk('p', null, 'No chat replay was saved for this stream.'));
+  else getJson(v.chat).then((rows) => { if (curVod !== vi) return; if (Array.isArray(rows)) chatRows = rows; else { list.replaceChildren(mk('p', null, 'The chat replay could not be loaded.')); chatShown = 0; } });
+  const bl = $('#ov-blocks'); bl.replaceChildren(); for (let k = 0; k < 35; k++) { const b = document.createElement('i'); bl.appendChild(b); setTimeout(() => { b.style.opacity = 0; }, 300 + Math.random() * 700); }
+}
+function setHash(h) { try { history.replaceState(null, '', location.pathname + location.search + h); } catch (e) {} }
+function openPlayer(vi) {
+  if (anyOpen()) return; ovOpen = true; blip(440); fillPlayer(vi); setHash('#v' + VODS[vi].id);
+  $('#ov').classList.add('open'); $('#ov').scrollTop = 0; $('#ov-close').style.display = 'block'; $('#ov-close').focus(); requestAnimationFrame(chatLoop);
+}
+function stepPlayer(d) { const k = curList.indexOf(curVod), n = curList[(k + d + curList.length) % curList.length]; fillPlayer(n); setHash('#v' + VODS[n].id); }
+
+/* ---------- panels ---------- */
+let repoCache = null;
+async function loadRepos(user) {
+  if (repoCache) return repoCache;
+  try { const hit = sessionStorage.getItem('repos:' + user); if (hit) return (repoCache = JSON.parse(hit)); } catch (e) {}
+  try {
+    const res = await fetch('https://api.github.com/users/' + encodeURIComponent(user) + '/repos?sort=pushed&per_page=12');
+    if (!res.ok) return null;
+    const repos = (await res.json()).filter((r) => !r.fork); repoCache = repos;
+    try { sessionStorage.setItem('repos:' + user, JSON.stringify(repos)); } catch (e) {}
+    return repos;
+  } catch (e) { return null; }
+}
+function renderRepos(box, repos) {
+  const profile = mk('a', 'plink', 'Open the GitHub profile'); profile.href = 'https://github.com/' + encodeURIComponent(ghUser); profile.target = '_blank'; profile.rel = 'noopener';
+  if (!repos || !repos.length) { box.replaceChildren(mk('p', 'sub', repos ? 'No public repositories yet. ' : 'Repositories could not be loaded right now. '), profile); return; }
+  box.replaceChildren(...repos.map((r) => {
+    const c = mk('a', 'pcard'); if (/^https:\/\/github\.com\//.test(r.html_url)) c.href = r.html_url; c.target = '_blank'; c.rel = 'noopener';
+    const pushed = fmtDate(r.pushed_at);
+    c.append(mk('b', null, r.name), mk('p', null, r.description || 'No description.'), mk('small', null, [r.language || 'Mixed', r.stargazers_count + ' stars', pushed && 'pushed ' + pushed].filter(Boolean).join('  /  ')));
+    return c;
+  }));
+}
+function panelNode(kind) {
+  const f = document.createDocumentFragment();
+  if (kind === 'code') {
+    f.append(mk('h2', null, 'The code'), mk('p', 'sub', 'Public repositories from GitHub, forks left out.'));
+    const g = mk('div', 'pgrid'); f.appendChild(g);
+    if (!ghUser) g.replaceChildren(mk('p', 'sub', 'Add the GitHub username as github_user in data/config.json to list repositories here.'));
+    else { g.replaceChildren(mk('p', 'sub', 'Loading repositories...')); loadRepos(ghUser).then((r) => renderRepos(g, r)); }
+  } else {
+    f.append(mk('h2', null, 'How it works'), mk('p', 'sub', 'Every stream is kept automatically, with its chat, so the archive never depends on Twitch keeping it.'));
+    const g = mk('div', 'pgrid'); STEPS.forEach((st, k) => { const c = mk('div', 'pcard'); c.append(mk('span', 'step', String(k + 1).padStart(2, '0')), mk('b', null, st[0]), mk('p', null, st[1])); g.appendChild(c); }); f.appendChild(g);
+  }
+  return f;
+}
+function openPanel(kind) {
+  if (anyOpen()) return; pnOpen = true; blip(440); $('#pn-in').replaceChildren(panelNode(kind));
+  $('#pn').classList.add('open'); $('#pn').scrollTop = 0; $('#ov-close').style.display = 'block'; $('#ov-close').focus();
+}
+function closeAll() {
+  if (!anyOpen()) return;
+  if (ovOpen) { ovOpen = false; $('#ov').classList.remove('open'); vid.pause(); setHash(''); }
+  if (pnOpen) { pnOpen = false; $('#pn').classList.remove('open'); }
+  $('#ov-close').style.display = 'none';
+}
+$('#ov-close').addEventListener('click', closeAll);
+$('#pl-prev').addEventListener('click', () => stepPlayer(-1));
+$('#pl-next').addEventListener('click', () => stepPlayer(1));
+
+/* ---------- filters ---------- */
+const gameSelect = $('#game');
+const games = [...new Set(VODS.map((v) => v.game).filter(Boolean))].sort();
+games.forEach((g) => { const o = document.createElement('option'); o.value = g; o.textContent = g; gameSelect.appendChild(o); });
+if (!games.length) $('#game-wrap').hidden = true;
+if (empty) $('#fb').hidden = true;
+function statsText(l) {
+  if (empty) return '0 VODS';
+  const secs = l.reduce((a, i) => a + VODS[i].dur, 0), vw = l.reduce((a, i) => a + VODS[i].views, 0);
+  return l.length + ' VODS / ' + fmtDur(secs) + ' / ' + fmtViews(vw) + ' VIEWS';
+}
+function applyView(quiet) {
+  const l = computeList();
+  if (!l.length) { if (!quiet) toast('NO MATCHES'); return; }
+  curList = l; cards.forEach((c) => { c.vi = -1; });
+  $('#f-hub').textContent = statsText(l);
+}
+document.querySelectorAll('#fb [data-sort]').forEach((b) => b.addEventListener('click', () => { sortMode = b.dataset.sort; document.querySelectorAll('#fb [data-sort]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); applyView(); }));
+$('#q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); applyView(); });
+gameSelect.addEventListener('change', () => { gameSel = gameSelect.value; applyView(); });
+function resetFilters() { sortMode = 'recent'; query = ''; gameSel = ''; $('#q').value = ''; gameSelect.value = ''; document.querySelectorAll('#fb [data-sort]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sort === 'recent'))); applyView(); }
+
+/* ---------- controls ---------- */
+$('#n-grid').addEventListener('click', () => {
+  gridOn = !gridOn; document.body.classList.toggle('grid', gridOn); $('#n-grid').setAttribute('aria-pressed', String(gridOn)); const now = performance.now();
+  if (gridOn) { cards.forEach((c) => { c.gridSlot = -1; }); cards.slice().sort((p, q) => Math.abs(p.x) - Math.abs(q.x)).slice(0, 10).sort((p, q) => p.x - q.x).forEach((c, r) => { c.gridSlot = r; }); }
+  cards.forEach((c) => { c.start = now + Math.random() * 200; c.dur = 750; c.rev = 0; });
+});
+$('#n-lab').addEventListener('click', () => { closeAll(); resetFilters(); });
+$('#n-about').addEventListener('click', () => openPanel('how'));
+$('#n-talk').addEventListener('click', () => openPanel('code'));
+$('#f-sfx').addEventListener('click', () => { sfx = !sfx; $('#f-sfx').setAttribute('aria-pressed', String(sfx)); if (sfx && !actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } blip(660); });
+const PAL = [[.055, .055, .065], [.085, .05, .06], [.059, .055, .078], [.08, .075, .05], [.05, .06, .09]];
+document.querySelectorAll('#pal button').forEach((b) => b.addEventListener('click', () => { baseTarget.set(...PAL[+b.dataset.c]); document.querySelectorAll('#pal button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+function crossJump() { if (gridOn || anyOpen()) return; target += PITCH * (3 + Math.floor(Math.random() * 4)); blip(220); }
+$('#cross').addEventListener('click', crossJump);
+$('#cross').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); crossJump(); } });
+['#live', '#logo', '#f-copy'].forEach((s) => { $(s).href = 'https://twitch.tv/' + encodeURIComponent(channel); });
+
+/* ---------- spinning cross (own tiny scene) ---------- */
+let crossRender = null, crossSpin = 0;
+(function () {
+  const c = $('#cross'); let r2; try { r2 = new T.WebGLRenderer({ canvas: c, alpha: true, antialias: true }); } catch (e) { c.style.display = 'none'; return; }
+  r2.setClearColor(0x000000, 1); r2.setSize(956, 540, false);
+  const sc = new T.Scene(), cm = new T.PerspectiveCamera(30, 956 / 540, .1, 50); cm.position.set(0, 0, 7);
+  const mat = new T.MeshStandardMaterial({ color: 0x6b6f8a, metalness: .75, roughness: .3 });
+  const grp = new T.Group(); [[1.9, .56, .56], [.56, 1.9, .56], [.56, .56, 1.9]].forEach((s) => grp.add(new T.Mesh(new T.BoxGeometry(...s), mat))); sc.add(grp);
+  sc.add(new T.AmbientLight(0x8888aa, .6)); const l1 = new T.PointLight(0x66ffee, 3.2, 30); l1.position.set(4, 3, 5); sc.add(l1); const l2 = new T.PointLight(0xff66cc, 3, 30); l2.position.set(-4, -2, 4); sc.add(l2);
+  crossRender = (dt, speed) => { crossSpin += dt * (reduce ? 0 : .55 + speed * 9); grp.rotation.y = crossSpin; grp.rotation.x = Math.sin(crossSpin * .5) * .5 + .4; r2.render(sc, cm); };
+})();
+
+/* ---------- main loop ---------- */
+const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const rc = (n) => { let s = ''; for (let i = 0; i < n; i++) s += CHARS[Math.random() * 36 | 0]; return s; };
+function scramble() { return rc(2 + (Math.random() * 2 | 0)) + ' ' + rc(3 + (Math.random() * 2 | 0)); }
+
+function render(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; frame++;
+  const ease = 1 - Math.pow(1 - .12, dt * 30); pos += (target - pos) * ease;
+  const speed = Math.abs(target - pos); lastSpeed += (speed - lastSpeed) * .2;
+  gridMix += ((gridOn ? 1 : 0) - gridMix) * (1 - Math.pow(.88, dt * 60));
+  if (!gridOn && gridMix < .01) cards.forEach((c) => { c.gridSlot = -1; });
+  const pw = PITCH, L = curList.length; let cIdx = 0, cDist = 1e9;
+  cards.forEach((c) => {
+    c.x = wrap(c.i * pw - pos - pw / 2, RING * pw);
+    const a = Math.round((c.x + pos + pw / 2) / pw), vi = curList[((a % L) + L) % L];
+    if (vi !== c.vi) { c.vi = vi; c.vis = false; c.rev = 0; c.lab.textContent = VODS[vi].code; setCardTex(c); }
+    const ax = Math.abs(c.x); if (ax < cDist) { cDist = ax; cIdx = c.i; }
+  });
+  cards.forEach((c) => {
+    const u = c.mat.uniforms; u.uX.value = c.x;
+    const visible = gridOn ? c.gridSlot >= 0 : Math.abs(c.x) < .62;
+    if (visible && !c.vis) { c.vis = true; const intro = now - loadT < 2500 && !c.introDone; c.introDone = true; c.start = now + (intro ? 200 + Math.abs(c.x) * 800 : Math.random() * 120); c.dur = intro ? 900 : 750; c.rev = 0; }
+    if (!visible && c.vis && !gridOn) { c.vis = false; c.rev = 0; }
+    if (gridOn && !visible) c.vis = false;
+    c.rev = c.vis ? Math.min(1, Math.max(0, (now - c.start) / c.dur)) : 0;
+    u.uRev.value = c.rev;
+    const isHover = hoverIdx === c.i; c.hover += ((isHover ? 1 : 0) - c.hover) * .2; u.uHover.value = c.hover; c.s = 1 + .015 * c.hover; u.uS.value = c.s;
+    u.uGrid.value = gridMix; const gr = gridRects[Math.max(0, c.gridSlot)] || [0, 0, 1, 1]; u.uGR.value.set(gr[0], gr[1], gr[2], gr[3]);
+    u.uAlpha.value = c.gridSlot >= 0 ? 1 : 1 - gridMix;
+    c.mesh.visible = u.uAlpha.value > .01 && (Math.abs(c.x) < .8 || (gridMix > .02 && c.gridSlot >= 0));
+  });
+  cards.forEach((c) => {
+    const show = Math.abs(c.x) < .7 && !gridOn && gridMix < .05 && c.rev > .5;
+    c.lab.style.opacity = show ? 1 : 0; if (!show) return;
+    const p0 = cardPt(c, 0, 0), p1 = cardPt(c, .1, 0), ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+    c.lab.style.transform = `translate(${(p0.x + 2).toFixed(1)}px,${(p0.y - H * .006 - c.labH).toFixed(1)}px) rotate(${ang.toFixed(4)}rad)`;
+  });
+  const cc = cards[cIdx], key = cIdx + ':' + cc.vi;
+  if (key !== centreKey) { if (centreKey) blip(1400); centreKey = key; tick.style.left = (L > 1 ? Math.max(0, curList.indexOf(cc.vi)) / (L - 1) : 0) * 100 + '%'; }
+  if (!reduce && Math.abs(target - pos) > .004) { if (frame % 3 === 0) title.textContent = scramble(); }
+  else title.textContent = VODS[cc.vi].code;
+  if (crossRender) crossRender(dt, Math.min(.12, lastSpeed) * 3);
+  uBase.value.lerp(baseTarget, .05);
+  postMat.uniforms.uTime.value = reduce ? 0 : (now - T0) / 1000;
+  renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(sceneA, cam);
+  renderer.setRenderTarget(null); renderer.render(sceneB, cam);
+  requestAnimationFrame(render);
+}
+function measureLabels() { const h = cards[0].lab.getBoundingClientRect().height || 12; cards.forEach((c) => { c.labH = h; }); }
+addEventListener('resize', () => { layout(); measureLabels(); });
+
+/* live check: decapi.me answers with the uptime when the channel is live */
+if (CFG.live_check !== false && !demo) {
+  fetch('https://decapi.me/twitch/uptime/' + encodeURIComponent(channel)).then((r) => r.text().then((t) => ({ ok: r.ok, t: t.trim() })))
+    .then((r) => { if (r.ok && r.t && !/offline|not found|error/i.test(r.t)) $('#live').hidden = false; }).catch(() => {});
+}
+if (demo) $('#live').hidden = false;
+
+layout();
+$('#f-hub').textContent = statsText(curList);
+Promise.resolve(document.fonts && document.fonts.ready).catch(() => {}).then(() => {
+  measureLabels(); loadT = performance.now(); last = loadT; T0 = loadT;
+  if (empty) toast('THE ARCHIVE STARTS WITH YOUR NEXT STREAM');
+  const m = location.hash.match(/^#v(\w+)$/); if (m) { const i = VODS.findIndex((v) => v.id === m[1]); if (i >= 0) openPlayer(i); }
+  requestAnimationFrame(render);
+});
+})();
+</script>
+</body>
+</html>
