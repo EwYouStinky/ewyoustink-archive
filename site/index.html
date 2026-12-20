@@ -443,7 +443,49 @@ function setCardTex(c) { const e = getTex(c.vi), u = c.mat.uniforms; u.uTex.valu
 let cur = 0, stepT = -1e9, gridMix = 0, gridOn = false, last = performance.now(), frame = 0, loadT = performance.now(), centreKey = '', T0 = performance.now();
 let down = false, dragged = false, sx = 0, sy = 0, dragT = 0, dragCard = null, lastSpeed = 0, sfx = false, actx = null, hoverIdx = -1, lastWheel = 0, lastMoveT = 0;
 const title = $('#title'), tick = $('#tick');
-function blip(f) { if (!sfx || !actx) return; try { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = .035; o.connect(g); g.connect(actx.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + .07); o.stop(actx.currentTime + .08); } catch (e) {} }
+/* Sound: all of it is made in the browser (no audio files, nothing to license). Soft and low on purpose:
+   filtered noise for the paper-and-plastic sounds, sine and triangle tones for the warm ones, everything
+   through a low-pass, a gentle compressor and a short room tail. */
+let sfxBus = null, noiseBuf = null;
+function sfxInit() {
+  if (sfxBus || !actx) return;
+  const mk = (len, fn) => { const b = actx.createBuffer(1, actx.sampleRate * len, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = fn(i / d.length); return b; };
+  noiseBuf = mk(1, () => Math.random() * 2 - 1);
+  const master = actx.createGain(); master.gain.value = .9;
+  const comp = actx.createDynamicsCompressor(); comp.threshold.value = -22; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2;
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = .4;
+  const room = actx.createConvolver(); room.buffer = mk(.9, (x) => (Math.random() * 2 - 1) * Math.pow(1 - x, 3.2));
+  const wet = actx.createGain(); wet.gain.value = .22; const dry = actx.createGain(); dry.gain.value = 1;
+  dry.connect(lp); room.connect(wet); wet.connect(lp); lp.connect(comp); comp.connect(master); master.connect(actx.destination);
+  sfxBus = { dry, room };
+}
+/* one shaped noise burst: bandpass centre, width, length, level, start offset, optional sweep to another centre */
+function nz(t0, f, q, len, vol, f2) {
+  const src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q; bp.frequency.setValueAtTime(f, t0); if (f2) bp.frequency.exponentialRampToValueAtTime(f2, t0 + len);
+  const g = actx.createGain(); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(.012, len * .3)); g.gain.exponentialRampToValueAtTime(.0001, t0 + len);
+  src.connect(bp); bp.connect(g); g.connect(sfxBus.dry); g.connect(sfxBus.room); src.start(t0, Math.random() * .5); src.stop(t0 + len + .05);
+}
+/* one tone: pitch, type, length, level, optional glide to a second pitch */
+function tn(t0, f, type, len, vol, f2) {
+  const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + len);
+  g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + .012); g.gain.exponentialRampToValueAtTime(.0001, t0 + len);
+  o.connect(g); g.connect(sfxBus.dry); g.connect(sfxBus.room); o.start(t0); o.stop(t0 + len + .05);
+}
+const SFX = {
+  /* a card riffling to the back: six uneven soft ticks, then a low breath as it slides behind the stack */
+  swap(t) { [0, .045, .1, .15, .21, .27].forEach((d, i) => nz(t + d, 1500 + i * 170, 1.4, .05, .22 - i * .015));
+            nz(t + .08, 380, .7, .85, .16, 190); tn(t + .30, 118, 'sine', .55, .10, 92); },
+  /* opening a stream or panel: a rounded low thud and a soft two-note chime a fifth apart */
+  open(t) { tn(t, 150, 'sine', .22, .32, 70); nz(t, 700, .8, .12, .12);
+            tn(t + .07, 392, 'triangle', .9, .07); tn(t + .15, 587.3, 'triangle', 1.1, .055); },
+  /* the cross jumping to a random stream: a quick low sweep with one soft tick */
+  jump(t) { nz(t, 260, .8, .5, .2, 1100); tn(t, 196, 'sine', .35, .12, 330); nz(t + .4, 1800, 1.4, .05, .15); },
+  /* sound turned on: a warm, low confirmation */
+  on(t) { tn(t, 262, 'triangle', .6, .12); tn(t + .09, 392, 'triangle', .8, .1); tn(t, 131, 'sine', .5, .14); },
+};
+const SFX_BY = { 1400: 'swap', 440: 'open', 220: 'jump', 660: 'on' };
+function blip(f) { if (!sfx || !actx) return; try { sfxInit(); if (actx.state === 'suspended') actx.resume(); (SFX[SFX_BY[f]] || SFX.swap)(actx.currentTime + .005); } catch (e) {} }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 1800); }
 
 let ovOpen = false, pnOpen = false;
