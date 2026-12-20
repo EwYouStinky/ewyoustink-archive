@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install -r archiver/requirements.txt
+      - name: Install ffmpeg (clean MP4 output)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Install TwitchDownloaderCLI (chat download)
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
