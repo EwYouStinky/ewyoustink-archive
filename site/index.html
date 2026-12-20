@@ -257,12 +257,21 @@ const uBase = { value: new T.Vector3(.059, .055, .078) };
 const baseTarget = new T.Vector3(.059, .055, .078);
 const uRes = { value: new T.Vector2(1, 1) };
 
+const uTimeBg = { value: 0 };
 const bgMat = new T.ShaderMaterial({
-  depthTest: false, depthWrite: false, uniforms: { uBase, uRes },
+  depthTest: false, depthWrite: false, uniforms: { uBase, uRes, uTime: uTimeBg },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
-  fragmentShader: `precision highp float; varying vec2 vUv; uniform vec3 uBase; uniform vec2 uRes;
+  fragmentShader: `precision highp float; varying vec2 vUv; uniform vec3 uBase; uniform vec2 uRes; uniform float uTime;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
-    void main(){ float d = length((vUv-.5)*vec2(uRes.x/uRes.y,1.))/1.0; vec3 c = uBase*(1.+.25*(1.-clamp(d,0.,1.)));
+    void main(){ vec2 a = (vUv-.5)*vec2(uRes.x/uRes.y,1.); float d = length(a); vec3 c = uBase*(1.+.25*(1.-clamp(d,0.,1.)));
+      /* three soft lights drift slowly through the colour, each in its own hue shifted
+         from the chosen background, so the colour is always moving a little */
+      float t = uTime;
+      for (int k = 0; k < 3; k++) { float f = float(k);
+        vec2 p = vec2(sin(t*.11+f*2.1)*.62, cos(t*.09+f*1.7)*.34);
+        float g = exp(-dot(a-p,a-p)*3.2);
+        vec3 hue = .5+.5*cos(6.2832*(vec3(0.,.33,.67)+f*.31+t*.018));
+        c += (uBase*1.1 + hue*.04) * g * .5; }
       c += (h(gl_FragCoord.xy)-.5)*.012; gl_FragColor = vec4(c,1.); }`
 });
 const bg = new T.Mesh(new T.PlaneGeometry(2, 2), bgMat); bg.frustumCulled = false; bg.renderOrder = 0; sceneA.add(bg);
@@ -357,6 +366,18 @@ const quad = new T.Mesh(new T.PlaneGeometry(2, 2), postMat); quad.frustumCulled 
 
 /* ---------- layout ---------- */
 let gridRects = [];
+/* the grid holds one slot per stream (ten at most), in rows that are each centred */
+function buildGrid() {
+  gridRects = [];
+  const n = Math.max(1, Math.min(10, curList.length)), cols = mobile ? 2 : 5, rows = Math.ceil(n / cols);
+  let cw = (mobile ? .30 : .095) * W, ch = cw / .68, gp = (mobile ? .03 : .012) * W;
+  const th = rows * ch + (rows - 1) * gp, sc = Math.min(1, (H * .86) / th); cw *= sc; ch *= sc; gp *= sc;
+  const y0 = (H - (rows * ch + (rows - 1) * gp)) / 2;
+  for (let k = 0; k < n; k++) {
+    const r = Math.floor(k / cols), inRow = Math.min(cols, n - r * cols), x0 = (W - (inRow * cw + (inRow - 1) * gp)) / 2;
+    gridRects.push([x0 + (k - r * cols) * (cw + gp), y0 + r * (ch + gp), cw, ch]);
+  }
+}
 function layout() {
   W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2); mobile = W < 760;
   renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
@@ -364,11 +385,7 @@ function layout() {
   rt = new T.WebGLRenderTarget(Math.round(W * DPR), Math.round(H * DPR), { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, depthBuffer: false });
   uRes.value.set(W, H); postMat.uniforms.uRes.value.set(W * DPR, H * DPR); postMat.uniforms.uTex.value = rt.texture;
   CARD_W = (mobile ? .30 : .174) * W; PITCH = mobile ? .31 : .1786; GAP = .0046;
-  gridRects = [];
-  if (!mobile) { const cw = .13 * W, ch = cw / .68, gp = .012 * W, tw = 5 * cw + 4 * gp, th = 2 * ch + gp, x0 = (W - tw) / 2, y0 = (H - th) / 2;
-    for (let k = 0; k < 10; k++) gridRects.push([x0 + (k % 5) * (cw + gp), y0 + Math.floor(k / 5) * (ch + gp), cw, ch]); }
-  else { const cw = .40 * W, ch = cw / .68, gp = .03 * W, tw = 2 * cw + gp, th = 5 * ch + 4 * gp, sc = Math.min(1, (H * .86) / th), cw2 = cw * sc, ch2 = ch * sc, gp2 = gp * sc, x0 = (W - (2 * cw2 + gp2)) / 2, y0 = (H - (5 * ch2 + 4 * gp2)) / 2;
-    for (let k = 0; k < 10; k++) gridRects.push([x0 + (k % 2) * (cw2 + gp2), y0 + Math.floor(k / 2) * (ch2 + gp2), cw2, ch2]); }
+  buildGrid();
   cards.forEach((c) => { c.mat.uniforms.uCardW.value = CARD_W; c.mat.uniforms.uMobile.value = mobile ? 1 : 0; c.lab.style.maxWidth = Math.round(CARD_W - 2 * Math.max(9, CARD_W * .056)) + 'px'; });
 }
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -424,7 +441,9 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') target = Math.round(target / PITCH - 1) * PITCH;
 });
 cv.addEventListener('pointerdown', (e) => { down = true; dragged = false; sx = e.clientX; startTarget = target; cv.setPointerCapture(e.pointerId); });
+let lastMoveT = 0;
 cv.addEventListener('pointermove', (e) => {
+  lastMoveT = performance.now();
   if (down) { const dx = e.clientX - sx; if (Math.abs(dx) > 6) dragged = true; if (dragged && !gridOn) target = startTarget - dx / W * 1.1; }
   const h = down ? -1 : hit(e.clientX, e.clientY); hoverIdx = gridOn ? -1 : h; cv.style.cursor = h >= 0 ? 'pointer' : 'default';
 });
@@ -551,7 +570,7 @@ function statsText(l) {
 function applyView(quiet) {
   const l = computeList();
   if (!l.length) { if (!quiet) toast('NO MATCHES'); return; }
-  curList = l; cards.forEach((c) => { c.vi = -1; });
+  curList = l; cards.forEach((c) => { c.vi = -1; }); buildGrid();
   $('#f-hub').textContent = statsText(l);
 }
 document.querySelectorAll('#fb [data-sort]').forEach((b) => b.addEventListener('click', () => { sortMode = b.dataset.sort; document.querySelectorAll('#fb [data-sort]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); applyView(); }));
@@ -561,7 +580,7 @@ function resetFilters() { sortMode = 'recent'; query = ''; $('#q').value = ''; d
 /* ---------- controls ---------- */
 $('#n-grid').addEventListener('click', () => {
   gridOn = !gridOn; document.body.classList.toggle('grid', gridOn); $('#n-grid').setAttribute('aria-pressed', String(gridOn)); const now = performance.now();
-  if (gridOn) { cards.forEach((c) => { c.gridSlot = -1; }); cards.slice().sort((p, q) => Math.abs(p.x) - Math.abs(q.x)).slice(0, 10).sort((p, q) => p.x - q.x).forEach((c, r) => { c.gridSlot = r; }); }
+  if (gridOn) { cards.forEach((c) => { c.gridSlot = -1; }); cards.filter((c) => c.x < 8).sort((p, q) => Math.abs(p.x) - Math.abs(q.x)).slice(0, gridRects.length).sort((p, q) => p.x - q.x).forEach((c, r) => { c.gridSlot = r; }); }
   cards.forEach((c) => { c.start = now + Math.random() * 200; c.dur = 750; c.rev = 0; });
 });
 $('#n-lab').addEventListener('click', () => { closeAll(); resetFilters(); });
@@ -572,16 +591,20 @@ const PAL = [[.059, .055, .078], [.22, .045, .07], [.04, .19, .10], [.24, .20, .
 document.querySelectorAll('#pal button').forEach((b) => b.addEventListener('click', () => { baseTarget.set(...PAL[+b.dataset.c]); document.querySelectorAll('#pal button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
 /* The strip steps on by itself every few seconds, for everyone. It waits while a
    pointer is on a card, a drag is under way, the search box has focus, a stream or
-   panel is open, the grid is showing or the tab is hidden, and it never runs for a
-   visitor whose system asks for reduced motion. */
+   panel is open, the grid is showing or the tab is hidden. For a visitor whose system
+   asks for reduced motion it still moves on, but with a cut, not a glide. */
 let typing = false;
 $('#fb').addEventListener('focusin', () => { typing = true; });
 $('#fb').addEventListener('focusout', () => { typing = false; });
 setInterval(() => {
-  if (reduce || document.hidden || anyOpen() || gridOn || down || hoverIdx >= 0 || typing || curList.length < 2) return;
-  target = Math.round(target / PITCH + 1) * PITCH;
+  /* a pointer only holds it while it is moving over a card; one parked there does not */
+  const handOn = hoverIdx >= 0 && performance.now() - lastMoveT < 2500;
+  if (document.hidden || anyOpen() || gridOn || down || handOn || typing || curList.length < 2) return;
+  const k = Math.round(target / PITCH);
+  target = (k >= curList.length - 1 ? 0 : k + 1) * PITCH;
+  if (reduce) pos = target;   /* reduced motion: the stream changes, nothing glides */
 }, 4000);
-function crossJump() { if (gridOn || anyOpen()) return; target += PITCH * (3 + Math.floor(Math.random() * 4)); blip(220); }
+function crossJump() { if (gridOn || anyOpen() || curList.length < 2) return; const now = Math.round(target / PITCH); let k; do { k = Math.floor(Math.random() * curList.length); } while (k === now); target = k * PITCH; blip(220); }
 $('#cross').addEventListener('click', crossJump);
 $('#cross').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); crossJump(); } });
 ['#live', '#logo', '#f-copy'].forEach((s) => { $(s).href = 'https://twitch.tv/' + encodeURIComponent(channel); });
@@ -605,14 +628,20 @@ function scramble(txt) { return String(txt).replace(/\S/g, () => CHARS[Math.rand
 
 function render(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; frame++;
+  target = Math.max(0, Math.min((curList.length - 1) * PITCH, target));
   const ease = 1 - Math.pow(1 - .12, dt * 30); pos += (target - pos) * ease;
   const speed = Math.abs(target - pos); lastSpeed += (speed - lastSpeed) * .2;
   gridMix += ((gridOn ? 1 : 0) - gridMix) * (1 - Math.pow(.88, dt * 60));
   if (!gridOn && gridMix < .01) cards.forEach((c) => { c.gridSlot = -1; });
   const pw = PITCH, L = curList.length; let cIdx = 0, cDist = 1e9;
   cards.forEach((c) => {
-    c.x = wrap(c.i * pw - pos - pw / 2, RING * pw);
-    const a = Math.round((c.x + pos + pw / 2) / pw), vi = curList[((a % L) + L) % L];
+    /* one card per stream and no more: cards past the end of the list are put away */
+    /* the 24 cards are a window on the list: each takes the stream index that falls in the
+       window around the front of the strip, so a long archive needs no more than 24 */
+    const lo = Math.max(0, Math.min(Math.floor(pos / pw) - 8, L - RING)), idx = lo + (((c.i - lo) % RING) + RING) % RING;
+    if (idx >= L) { c.x = 9; c.vi = -1; c.vis = false; return; }
+    c.x = idx * pw - pos;
+    const vi = curList[idx];
     if (vi !== c.vi) { c.vi = vi; c.vis = false; c.rev = 0; c.lab.textContent = VODS[vi].placeholder ? VODS[vi].lab : clip(VODS[vi].title, innerWidth < 760 ? 17 : 38); setCardTex(c); }
     const ax = Math.abs(c.x); if (ax < cDist) { cDist = ax; cIdx = c.i; }
   });
@@ -642,6 +671,7 @@ function render(now) {
   if (crossRender) crossRender(dt, Math.min(.12, lastSpeed) * 3);
   uBase.value.lerp(baseTarget, .05);
   postMat.uniforms.uTime.value = reduce ? 0 : (now - T0) / 1000;
+  uTimeBg.value = postMat.uniforms.uTime.value;
   renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(sceneA, cam);
   renderer.setRenderTarget(null); renderer.render(sceneB, cam);
   requestAnimationFrame(render);
