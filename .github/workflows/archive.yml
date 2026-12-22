@@ -27,6 +27,8 @@ jobs:
       - run: python -m archiver.archive
         env:
           MAX_PER_RUN: "3"
+          MAX_CLIPS_PER_RUN: "20"   # clips are small; this many new ones per run
+          CLIP_MIN_VIEWS: "3"       # your own clips are always saved; a viewer's clip needs this many views
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
@@ -37,5 +39,5 @@ jobs:
       - if: always()
         run: |
           git config user.name "vod-archiver"; git config user.email "bot@users.noreply.github.com"
-          git add site/data/vods.json
+          git add -A site/data
           git diff --cached --quiet || (git commit -m "archive new vods" && git pull --rebase && git push)

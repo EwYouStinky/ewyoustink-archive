@@ -20,7 +20,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--base);color:var(
 .lnk::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .45s cubic-bezier(.16,1,.3,1)}
 .lnk:hover::after,.lnk:focus-visible::after{transform:scaleX(1);transform-origin:left}
 .lnk:focus-visible{outline:1px solid var(--txt);outline-offset:4px}
-#n-lab{left:31.1%;top:1.7%}#n-grid{left:37.5%;top:4.5%}#n-about{left:61.6%;top:4.5%}#n-talk{left:66.4%;top:1.7%}
+#n-lab{left:31.1%;top:1.7%}#n-clips{left:43.4%;top:1.7%}#n-grid{left:37.5%;top:4.5%}#n-about{left:61.6%;top:4.5%}#n-talk{left:66.4%;top:1.7%}
 #logo{position:fixed;left:50%;top:.6%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--txt);text-decoration:none}
 #logo svg{width:max(20px,2.2vw);height:auto;display:block}
 #logo span{font-size:max(8px,.62vw);letter-spacing:.12em}
@@ -78,12 +78,11 @@ body.grid #title,body.grid #rule,body.grid #cross{opacity:0;pointer-events:none}
 #fb select{width:auto;max-width:12em}
 #fb select option{background:#0f0e14;color:#e7e4ee}
 #fb input::placeholder{color:rgba(231,228,238,.4)}
-#live{left:1.1%;top:1.7%;display:block;max-width:26vw;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(231,228,238,.5);border-radius:99px;padding:.5em .95em;background:rgba(15,14,20,.6)}
-#live::after{display:none}
-#live b{font-weight:500;color:#ff9ac1;margin-right:.7em}
 #ov-close{position:fixed;right:1.6%;top:2.4%;z-index:9}
 @media (max-width:759px){
-#n-lab,#f-hub,#f-copy,#f-insp{display:none}
+#f-hub,#f-copy,#f-insp{display:none}
+#n-lab{left:26.5%;top:5.6%}#n-clips{left:44.5%;top:5.6%}
+#livebar #lb-game,#livebar #lb-up,#livebar #lb-view{display:none}
 #n-grid{left:6%;top:4.5%}#n-about{left:auto;right:6%;top:4.5%}
 #title{left:6%;top:80%;width:88vw;font-size:4.8vw}
 #rule{left:6%;top:89%;width:50%}
@@ -96,26 +95,44 @@ body.grid #title,body.grid #rule,body.grid #cross{opacity:0;pointer-events:none}
 .pcard .step{font-size:9vw}
 #fb{top:10.5%;flex-wrap:wrap;justify-content:center;gap:.5em 1.3em;width:92vw}
 #fb input{width:11em}
-#live{left:3%;top:.8%;max-width:36vw}
 #n-grid,#n-about,#n-talk{top:5.6%}
 #n-talk{left:63%}
 .ui,.lnk,button.lnk{font-size:11px}
 }
 @media (prefers-reduced-motion:reduce){#tick,#ov{transition-duration:.01ms}}
-#live[hidden],#fb[hidden]{display:none}
+#fb[hidden],#fb-vod[hidden]{display:none}
 .emo-img{height:1.5em;vertical-align:middle}
 #pn .foot{margin:5vh 0 0;color:var(--mute);font-size:max(11px,.8vw)}#pn .foot a{color:inherit;text-decoration:underline;text-underline-offset:3px}#pn .foot a:hover,#pn .foot a:focus-visible{color:var(--txt)}
 #pn h3.subhead{margin:4vh 0 1.2vh;font-weight:400;font-size:max(12px,.9vw);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 #pn a.plink{color:var(--txt);text-underline-offset:4px}
 #pn a.pcard{display:block;color:inherit;text-decoration:none}
 #pn a.pcard:hover,#pn a.pcard:focus-visible{border-color:var(--txt);outline:0}
+/* live bar: a light strip across the top while the channel is on air; the page content steps down by --bar */
+body{--bar:0px}
+body.live{--bar:max(34px,2.5vw)}
+#livebar{position:fixed;left:0;right:0;top:0;height:var(--bar);z-index:6;display:none;align-items:center;gap:0 2vw;padding:0 1.6%;box-sizing:border-box;background:#e7e4ee;color:#0f0e14;font-size:max(10px,.78vw);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+body.live #livebar{display:flex}
+#livebar .pill{background:#c4243b;color:#fff;font-weight:500;padding:.25em .9em;border-radius:99px;letter-spacing:.1em}
+#lb-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+#livebar a.go{color:#fff;background:#0f0e14;padding:.4em 1.2em;border-radius:99px;text-decoration:none;font-weight:500;border:1px solid #0f0e14}
+#livebar a.go:hover{background:#c4243b;border-color:#c4243b}
+#livebar a.go:focus-visible{outline:2px solid #0f0e14;outline-offset:3px}
+body.live :is(#n-lab,#n-grid,#n-clips,#n-about,#n-talk,#logo,#fb){margin-top:var(--bar)}
+.lnk[aria-current="page"]::after{transform:scaleX(1);transform-origin:left}
+#fb-vod{max-width:22em;overflow:hidden;text-overflow:ellipsis}
+#pl-nav2{display:flex;flex-wrap:wrap;gap:.8em 2em;margin-top:1.4em}
+#pl-nav2 .lnk{position:relative;z-index:1}
+#ov.clipmode{grid-template-columns:minmax(0,1fr)}
+#ov.clipmode #chat{display:none}
+#ov.clipmode #pl-main{width:min(100%,860px);margin:0 auto}
 </style>
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="cross" width="956" height="540" aria-label="Spinning cross. Click to jump ahead in the strip." role="button" tabindex="0"></canvas>
 
-<button class="lnk" id="n-lab" type="button">ALL VODS</button>
+<button class="lnk" id="n-lab" type="button" aria-current="page">ALL VODS</button>
+<button class="lnk" id="n-clips" type="button">CLIPS</button>
 <button class="lnk" id="n-grid" type="button" aria-pressed="false">LIST/GRID</button>
 <a id="logo" href="https://twitch.tv/ewyoustink" aria-label="ewyoustink on Twitch">
   <svg viewBox="0 0 40 46" fill="none" stroke="#e7e4ee" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M20 2v26M12 9h16"/><circle cx="20" cy="30" r="7"/><circle cx="20" cy="30" r="2.4"/><path d="M10 30h-5M35 30h-5M17 37l-4 7M23 37l4 7"/></svg>
@@ -123,8 +140,8 @@ body.grid #title,body.grid #rule,body.grid #cross{opacity:0;pointer-events:none}
 </a>
 <button class="lnk" id="n-about" type="button">ABOUT</button>
 <button class="lnk" id="n-talk" type="button">CODE</button>
-<a class="lnk" id="live" href="https://twitch.tv/ewyoustink" target="_blank" rel="noopener" hidden><b>LIVE NOW</b>Watch on Twitch</a>
-<div id="fb"><button type="button" data-sort="recent" aria-pressed="true">Recent</button><button type="button" data-sort="popular" aria-pressed="false">Popular</button><label>Search<input id="q" type="search" placeholder="title or keyword" autocomplete="off"></label></div>
+<div id="livebar" aria-label="Live now on Twitch"><span class="pill">LIVE</span><span id="lb-title"></span><span id="lb-game"></span><span id="lb-up"></span><span id="lb-view"></span><a class="go" id="lb-go" href="https://twitch.tv/ewyoustink" target="_blank" rel="noopener">Watch live</a></div>
+<div id="fb"><button type="button" data-sort="recent" aria-pressed="true">Recent</button><button type="button" data-sort="popular" aria-pressed="false">Popular</button><button type="button" id="fb-vod" hidden></button><label>Search<input id="q" type="search" placeholder="title or keyword" autocomplete="off"></label></div>
 
 <button class="ui foot lnk" id="f-sfx" type="button" aria-pressed="false" style="position:fixed;bottom:2.1%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><g class="waves"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></g></svg>SFX</button>
 <span class="ui foot" id="f-hub"></span>
@@ -144,6 +161,7 @@ body.grid #title,body.grid #rule,body.grid #cross{opacity:0;pointer-events:none}
       <div id="pl-facts"></div>
       <p id="pl-note"></p>
       <div id="pl-nav"><button class="lnk" id="pl-prev" type="button">PREV</button><button class="lnk" id="pl-next" type="button">NEXT</button></div>
+      <div id="pl-nav2"><button class="lnk" id="pl-clips" type="button" hidden></button><button class="lnk" id="pl-jump" type="button" hidden>Jump to this moment in the VOD</button></div>
     </div>
   </div>
   <aside id="chat" aria-label="Chat replay"><h3>Chat replay</h3><div id="chat-list"></div></aside>
@@ -171,6 +189,8 @@ const channel = CFG.channel || 'ewyoustink';
 const ghUser = CFG.github_user && CFG.github_user !== 'CHANGE_ME' ? String(CFG.github_user) : null;
 let raw = (await getJson(abs(demo ? 'data/vods.sample.json' : 'data/vods.json'))) || [];
 if (!Array.isArray(raw)) raw = [];
+let clipsRaw = (await getJson(abs(demo ? 'data/clips.sample.json' : 'data/clips.json'))) || [];
+if (!Array.isArray(clipsRaw)) clipsRaw = [];
 const empty = raw.length === 0;
 
 const clip = (t, n) => { t = String(t).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '\u2026' : t; };
@@ -180,9 +200,9 @@ function shortCode(title) {
   for (const w of words) { const next = code ? code + ' ' + w : w; if (next.length <= 9) code = next; else break; }
   return code || (words[0] || 'STREAM').slice(0, 9);
 }
-const VODS = empty
+const STREAMS = empty
   ? Array.from({ length: 10 }, (_, i) => ({ id: 'x' + i, code: 'NXT STRM', lab: 'NXT STRM', big: 'The archive starts with your next stream.', title: 'The archive starts with your next stream.', game: '', date: '', dur: 0, views: 0, video: '', thumb: '', chat: '', placeholder: true }))
-  : raw.map((v) => ({ id: String(v.id), code: shortCode(v.title || ''), lab: clip(v.title || 'Untitled stream', 38), big: clip(v.title || 'Untitled stream', 80), title: v.title || 'Untitled stream', game: v.game || '', date: v.date || '', dur: +v.duration_s || 0, views: +v.views || 0,
+  : raw.map((v) => ({ kind: 'vod', id: String(v.id), code: shortCode(v.title || ''), lab: clip(v.title || 'Untitled stream', 38), big: clip(v.title || 'Untitled stream', 80), title: v.title || 'Untitled stream', game: v.game || '', date: v.date || '', dur: +v.duration_s || 0, views: +v.views || 0,
       video: v.video_url ? abs(v.video_url) : '', thumb: v.thumb_url ? abs(v.thumb_url) : '', chat: v.chat_url ? abs(v.chat_url) : '' }));
 const STEPS = [
   ['Stream ends', 'Twitch saves the broadcast. The archiver notices within 30 minutes.'],
@@ -190,10 +210,23 @@ const STEPS = [
   ['Store', 'Both go into your own Cloudflare R2 bucket, before Twitch deletes them.'],
   ['Publish', 'The list updates and the new stream shows up here with chat replay.']
 ];
+const STREAMS_N = STREAMS.length;
+const fmtClip = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0');
+const CLIPS = clipsRaw.map((c) => ({ kind: 'clip', id: String(c.id), code: shortCode(c.title || ''), lab: clip(c.title || 'Untitled clip', 38), big: clip(c.title || 'Untitled clip', 80), title: c.title || 'Untitled clip',
+  game: '', date: c.date || '', dur: +c.duration_s || 0, views: +c.views || 0, video: c.video_url ? abs(c.video_url) : '', thumb: c.thumb_url ? abs(c.thumb_url) : '', chat: '',
+  creator: c.creator || '', vodId: c.vod_id ? String(c.vod_id) : '', vodOff: c.vod_offset_s == null || !isFinite(+c.vod_offset_s) ? -1 : +c.vod_offset_s }));
+let VODS = STREAMS, mode = 'vods', clipVod = '', liveVi = -1, LIVE = null;
+const numOf = (vi) => (mode === 'clips' ? CLIPS.length : STREAMS_N) - vi;
+const hashOf = (v) => (v.kind === 'clip' ? '#c' : '#v') + v.id;
 let sortMode = 'recent', query = '';
 /* the title only, every word typed must be in it */
-const matches = (v) => { if (!query) return true; const t = v.title.toLowerCase(); return query.split(/\s+/).every((w) => t.includes(w)); };
-function computeList() { const l = VODS.map((v, i) => i).filter((i) => matches(VODS[i])); l.sort((a, b) => (sortMode === 'popular' ? VODS[b].views - VODS[a].views : (VODS[b].date > VODS[a].date ? 1 : VODS[b].date < VODS[a].date ? -1 : a - b))); return l; }
+const matches = (v) => { if (mode === 'clips' && clipVod && v.vodId !== clipVod) return false; if (!query) return true; const t = v.title.toLowerCase(); return query.split(/\s+/).every((w) => t.includes(w)); };
+function computeList() {
+  const l = VODS.map((v, i) => i).filter((i) => VODS[i].kind !== 'live' && matches(VODS[i]));
+  l.sort((a, b) => (sortMode === 'popular' ? VODS[b].views - VODS[a].views : (VODS[b].date > VODS[a].date ? 1 : VODS[b].date < VODS[a].date ? -1 : a - b)));
+  if (mode === 'vods' && liveVi >= 0 && matches(VODS[liveVi])) l.unshift(liveVi);   // the live stream always comes first
+  return l;
+}
 const RING = 24;
 let curList = computeList();
 const fmtDur = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? h + 'h ' + String(m).padStart(2, '0') + 'm' : m + 'm'; };
@@ -394,10 +427,20 @@ function cardPt(c, u, v) {   // CPU mirror of the vertex shader; u,v in 0..1 fro
 
 /* ---------- textures: real thumbnail when there is one, a drawn poster until then ---------- */
 const texCache = new Map();
+/* the red LIVE pill, top right of the part of the picture the card shows (the card crops a wide picture to its middle) */
+function drawBadge(g, w, h) {
+  const ca = .78, vw = Math.min(w, h * ca), vh = vw / ca, fs = Math.round(vw * .075), px = fs * .9, bh = fs * 1.9, m = vw * .07;
+  g.font = '500 ' + fs + 'px "JetBrains Mono", monospace'; const bw = g.measureText('LIVE').width + px * 2, x = (w + vw) / 2 - bw - m, y = (h - vh) / 2 + m;
+  g.fillStyle = '#c4243b'; g.beginPath(); if (g.roundRect) g.roundRect(x, y, bw, bh, bh / 2); else g.rect(x, y, bw, bh); g.fill();
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText('LIVE', x + px, y + bh / 2 + 1);
+}
+function badged(im) { const c = document.createElement('canvas'); c.width = im.naturalWidth || 640; c.height = im.naturalHeight || 360; const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height); drawBadge(g, c.width, c.height); return c; }
 function procCanvas(vi) {
   const c = document.createElement('canvas'); c.width = PW; c.height = PH; const g = c.getContext('2d');
   P[vi % 10](g, rng(1000 + vi * 77));
-  if (!VODS[vi].placeholder) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, 150, 30); g.fillStyle = '#fff'; g.font = '500 15px "JetBrains Mono", monospace'; g.textBaseline = 'middle'; g.fillText('STRM ' + String(VODS.length - vi).padStart(3, '0'), 12, 15); }
+  const k = VODS[vi].kind;
+  if (k === 'live') drawBadge(g, PW, PH);
+  else if (!VODS[vi].placeholder) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, 150, 30); g.fillStyle = '#fff'; g.font = '500 15px "JetBrains Mono", monospace'; g.textBaseline = 'middle'; g.fillText((k === 'clip' ? 'CLIP ' : 'STRM ') + String(numOf(vi)).padStart(3, '0'), 12, 15); }
   return c;
 }
 function getTex(vi) {
@@ -407,7 +450,7 @@ function getTex(vi) {
   const v = VODS[vi];
   if (v.thumb) {
     const im = new Image(); im.crossOrigin = 'anonymous';
-    im.onload = () => { const t2 = new T.Texture(im); t2.minFilter = T.LinearFilter; t2.generateMipmaps = false; t2.needsUpdate = true; e.tex.dispose(); e.tex = t2; e.asp = im.naturalWidth / im.naturalHeight; colCache.delete(vi); cards.forEach((c) => { if (c.vi === vi) setCardTex(c); }); };
+    im.onload = () => { const t2 = new T.Texture(v.kind === 'live' ? badged(im) : im); t2.minFilter = T.LinearFilter; t2.generateMipmaps = false; t2.needsUpdate = true; e.tex.dispose(); e.tex = t2; e.asp = im.naturalWidth / im.naturalHeight; colCache.delete(vi); cards.forEach((c) => { if (c.vi === vi) setCardTex(c); }); };
     im.src = v.thumb;
   }
   return e;
@@ -545,7 +588,7 @@ cv.addEventListener('pointerup', (e) => {
   dragCard = null;
   const i = hit(e.clientX, e.clientY); if (i < 0) return;
   const c = cards[i];
-  if (gridOn || c.ts === 0) { if (VODS[c.vi].placeholder) toast('NOTHING ARCHIVED YET'); else openPlayer(c.vi); }
+  if (gridOn || c.ts === 0) { const v = VODS[c.vi]; if (v.placeholder) toast('NOTHING ARCHIVED YET'); else if (v.kind === 'live') window.open('https://twitch.tv/' + encodeURIComponent(channel), '_blank', 'noopener'); else openPlayer(c.vi); }
   else { cur = c.idx; stepT = performance.now(); }
 });
 cv.addEventListener('pointerleave', () => { hoverIdx = -1; });
@@ -588,26 +631,35 @@ function chatSync() {
   chatShown = lo; while (list.children.length > 60) list.firstChild.remove();
 }
 function chatLoop() { if (!ovOpen) return; chatSync(); requestAnimationFrame(chatLoop); }
-function fillPlayer(vi) {
-  curVod = vi; const v = VODS[vi];
-  $('#ov-num').textContent = 'STREAM ' + String(VODS.length - vi).padStart(2, '0');
+function fillPlayer(vi, startAt) {
+  curVod = vi; const v = VODS[vi], isClip = v.kind === 'clip';
+  $('#ov').classList.toggle('clipmode', isClip);
+  $('#ov-num').textContent = (isClip ? 'CLIP ' : 'STREAM ') + String(numOf(vi)).padStart(2, '0');
   $('#ov-label').textContent = v.code; $('#ov-desc').textContent = v.title;
-  $('#pl-facts').replaceChildren(...[v.game, fmtDate(v.date), v.dur ? fmtDur(v.dur) : '', fmtViews(v.views) + ' views'].filter(Boolean).map((t) => mk('span', null, t)));
+  $('#pl-facts').replaceChildren(...[isClip && v.creator ? 'Clipped by ' + v.creator : '', v.game, fmtDate(v.date), v.dur ? (isClip ? fmtClip(v.dur) : fmtDur(v.dur)) : '', fmtViews(v.views) + ' views'].filter(Boolean).map((t) => mk('span', null, t)));
   vid.pause();
-  if (v.video) { if (vid.getAttribute('src') !== v.video) vid.src = v.video; else { try { vid.currentTime = 0; } catch (e) {} } $('#pl-note').textContent = ''; }
-  else { vid.removeAttribute('src'); vid.load(); $('#pl-note').textContent = 'The video file for this stream is not available.'; }
+  if (v.video) {
+    if (vid.getAttribute('src') !== v.video) { vid.src = v.video; if (startAt > 0) vid.addEventListener('loadedmetadata', () => { try { vid.currentTime = startAt; } catch (e) {} }, { once: true }); }
+    else { try { vid.currentTime = startAt || 0; } catch (e) {} }
+    $('#pl-note').textContent = '';
+  }
+  else { vid.removeAttribute('src'); vid.load(); $('#pl-note').textContent = 'The video file for this ' + (isClip ? 'clip' : 'stream') + ' is not available.'; }
+  const nClips = isClip ? 0 : CLIPS.filter((c) => c.vodId === v.id).length;
+  $('#pl-clips').hidden = !nClips; $('#pl-clips').textContent = nClips + (nClips === 1 ? ' clip' : ' clips') + ' from this stream';
+  $('#pl-jump').hidden = !(isClip && v.vodOff >= 0 && STREAMS.some((s) => s.id === v.vodId && s.video));
   try { const e = getTex(vi); vid.poster = v.thumb || (e.tex.image && e.tex.image.toDataURL ? e.tex.image.toDataURL('image/jpeg', .8) : ''); } catch (e) { vid.removeAttribute('poster'); }
   const list = $('#chat-list'); list.replaceChildren(); chatShown = 0; chatRows = [];
-  if (!v.chat) list.appendChild(mk('p', null, 'No chat replay was saved for this stream.'));
+  if (isClip) { /* clips have no chat column */ }
+  else if (!v.chat) list.appendChild(mk('p', null, 'No chat replay was saved for this stream.'));
   else getJson(v.chat).then((rows) => { if (curVod !== vi) return; if (Array.isArray(rows)) chatRows = rows; else { list.replaceChildren(mk('p', null, 'The chat replay could not be loaded.')); chatShown = 0; } });
   const bl = $('#ov-blocks'); bl.replaceChildren(); for (let k = 0; k < 35; k++) { const b = document.createElement('i'); bl.appendChild(b); setTimeout(() => { b.style.opacity = 0; }, 300 + Math.random() * 700); }
 }
 function setHash(h) { try { history.replaceState(null, '', location.pathname + location.search + h); } catch (e) {} }
-function openPlayer(vi) {
-  if (anyOpen()) return; ovOpen = true; blip(440); fillPlayer(vi); setHash('#v' + VODS[vi].id);
+function openPlayer(vi, startAt) {
+  if (anyOpen()) return; ovOpen = true; blip(440); fillPlayer(vi, startAt); setHash(hashOf(VODS[vi]));
   $('#ov').classList.add('open'); $('#ov').scrollTop = 0; $('#ov-close').style.display = 'block'; $('#ov-close').focus(); requestAnimationFrame(chatLoop);
 }
-function stepPlayer(d) { const k = curList.indexOf(curVod), n = curList[(k + d + curList.length) % curList.length]; fillPlayer(n); setHash('#v' + VODS[n].id); }
+function stepPlayer(d) { const list = curList.filter((i) => VODS[i].kind !== 'live'); if (!list.length) return; const k = list.indexOf(curVod), n = list[(k + d + list.length) % list.length]; fillPlayer(n); setHash(hashOf(VODS[n])); }
 
 /* ---------- panels ---------- */
 let repoCache = null;
@@ -663,9 +715,9 @@ $('#pl-next').addEventListener('click', () => stepPlayer(1));
 /* ---------- filters ---------- */
 if (empty) $('#fb').hidden = true;
 function statsText(l) {
-  if (empty) return '0 VODS';
-  const secs = l.reduce((a, i) => a + VODS[i].dur, 0), vw = l.reduce((a, i) => a + VODS[i].views, 0);
-  return l.length + ' VODS / ' + fmtDur(secs) + ' / ' + fmtViews(vw) + ' VIEWS';
+  if (empty && mode === 'vods') return '0 VODS';
+  const rows = l.filter((i) => VODS[i].kind !== 'live'), secs = rows.reduce((a, i) => a + VODS[i].dur, 0), vw = rows.reduce((a, i) => a + VODS[i].views, 0);
+  return rows.length + (mode === 'clips' ? ' CLIPS / ' : ' VODS / ') + fmtDur(secs) + ' / ' + fmtViews(vw) + ' VIEWS';
 }
 function applyView(quiet) {
   const l = computeList();
@@ -675,6 +727,23 @@ function applyView(quiet) {
 }
 document.querySelectorAll('#fb [data-sort]').forEach((b) => b.addEventListener('click', () => { sortMode = b.dataset.sort; document.querySelectorAll('#fb [data-sort]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); applyView(); }));
 $('#q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); applyView(); });
+/* VODS and CLIPS are two lists behind one stack: switching swaps the list and starts the stack over */
+function syncChrome() {
+  $('#n-lab').toggleAttribute('aria-current', mode === 'vods'); $('#n-clips').toggleAttribute('aria-current', mode === 'clips');
+  if (mode === 'vods') $('#n-lab').setAttribute('aria-current', 'page'); else $('#n-clips').setAttribute('aria-current', 'page');
+  $('#fb [data-sort="popular"]').textContent = mode === 'clips' ? 'Top clips' : 'Popular';
+  $('#q').placeholder = mode === 'clips' ? 'clip title' : 'title or keyword';
+  const chip = $('#fb-vod'), from = clipVod && STREAMS.find((s) => s.id === clipVod);
+  chip.hidden = !(mode === 'clips' && clipVod); if (!chip.hidden) chip.textContent = 'From: ' + clip(from ? from.title : 'one stream', 24) + ' \u00d7';
+}
+function setMode(m, vodId) {
+  if (m === 'clips' && !CLIPS.length) { toast('NO CLIPS SAVED YET'); return; }
+  closeAll();
+  if (m !== mode) { mode = m; VODS = m === 'clips' ? CLIPS : STREAMS; texCache.forEach((e) => e.tex.dispose()); texCache.clear(); colCache.clear(); }
+  clipVod = m === 'clips' && vodId ? vodId : '';
+  resetFilters(); syncChrome(); blip(660);
+}
+function jumpToVod(id, t) { setMode('vods'); const i = STREAMS.findIndex((v) => v.id === id); if (i >= 0) openPlayer(i, t); }
 function resetFilters() { sortMode = 'recent'; query = ''; $('#q').value = ''; document.querySelectorAll('#fb [data-sort]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sort === 'recent'))); applyView(); }
 
 /* ---------- controls ---------- */
@@ -683,7 +752,11 @@ $('#n-grid').addEventListener('click', () => {
   if (gridOn) assignGrid();
   cards.forEach((c) => { c.start = now + Math.random() * 200; c.dur = 750; c.rev = 0; });
 });
-$('#n-lab').addEventListener('click', () => { closeAll(); resetFilters(); });
+$('#n-lab').addEventListener('click', () => setMode('vods'));
+$('#n-clips').addEventListener('click', () => setMode('clips'));
+$('#fb-vod').addEventListener('click', () => { clipVod = ''; syncChrome(); applyView(); });
+$('#pl-clips').addEventListener('click', () => { const id = VODS[curVod].id; setMode('clips', id); });
+$('#pl-jump').addEventListener('click', () => { const v = VODS[curVod]; jumpToVod(v.vodId, v.vodOff); });
 $('#n-about').addEventListener('click', () => openPanel('how'));
 $('#n-talk').addEventListener('click', () => openPanel('code'));
 $('#f-sfx').addEventListener('click', () => { sfx = !sfx; $('#f-sfx').setAttribute('aria-pressed', String(sfx)); if (sfx && !actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } blip(660); });
@@ -703,7 +776,7 @@ setInterval(() => {
 function crossJump() { if (gridOn || anyOpen() || curList.length < 2) return; let k; do { k = Math.floor(Math.random() * curList.length); } while (k === cur); cur = k; stepT = performance.now(); blip(220); }
 $('#cross').addEventListener('click', crossJump);
 $('#cross').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); crossJump(); } });
-['#live', '#logo', '#f-copy'].forEach((s) => { $(s).href = 'https://twitch.tv/' + encodeURIComponent(channel); });
+['#lb-go', '#logo', '#f-copy'].forEach((s) => { $(s).href = 'https://twitch.tv/' + encodeURIComponent(channel); });
 
 /* ---------- spinning cross (own tiny scene) ---------- */
 let crossRender = null, crossSpin = 0;
@@ -738,7 +811,7 @@ function render(now) {
     { const q = Math.min(1, (now - c.t0) / 1100); c.ks = c.k0 + (c.kt - c.k0) * (q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2); }
     if (!(down && dragCard === c)) { c.dx -= c.dx * glide; c.dy -= c.dy * glide; }   // a dropped card travels on from where the hand left it
     const vi = curList[c.idx];
-    if (vi !== c.vi) { c.vi = vi; c.vis = false; c.rev = 0; c.lab.textContent = VODS[vi].placeholder ? VODS[vi].lab : clip(VODS[vi].title, innerWidth < 760 ? 17 : 38); setCardTex(c); }
+    if (vi !== c.vi) { c.vi = vi; c.vis = false; c.rev = 0; c.lab.textContent = VODS[vi].placeholder || VODS[vi].kind === 'live' ? VODS[vi].lab : clip(VODS[vi].title, innerWidth < 760 ? 17 : 38); setCardTex(c); }
     c.mesh.renderOrder = 200 - Math.min(c.ts, 100);   // paint order follows the slot a card is going to, not where it is
     const u = c.mat.uniforms;
     const isHover = hoverIdx === c.i; c.hover += ((isHover ? 1 : 0) - c.hover) * .2; u.uHover.value = c.hover; c.s = 1 + .015 * c.hover;
@@ -779,12 +852,47 @@ function render(now) {
 function measureLabels() { const h = cards[0].lab.getBoundingClientRect().height || 12; cards.forEach((c) => { c.labH = h; }); }
 addEventListener('resize', () => { layout(); measureLabels(); });
 
-/* live check: decapi.me answers with the uptime when the channel is live */
-if (CFG.live_check !== false && !demo) {
-  fetch('https://decapi.me/twitch/uptime/' + encodeURIComponent(channel)).then((r) => r.text().then((t) => ({ ok: r.ok, t: t.trim() })))
-    .then((r) => { if (r.ok && r.t && !/offline|not found|error/i.test(r.t)) $('#live').hidden = false; }).catch(() => {});
+/* live now: a small Worker (config "live_api") answers with title, game and viewers; without one, decapi.me does
+   the same job with less detail. While live, a LIVE card goes to the front of the stack and the bar shows on top. */
+const upText = () => {
+  if (!LIVE) return '';
+  const ms = Date.now() - Date.parse(LIVE.started_at);
+  if (isFinite(ms) && ms >= 0) return ms < 60000 ? 'Just started' : 'Live for ' + fmtDur(ms / 1000);
+  return LIVE.up ? 'Live for ' + LIVE.up : '';
+};
+function paintBar() {
+  if (!LIVE) return;
+  $('#lb-title').textContent = LIVE.title || 'Live on Twitch'; $('#lb-game').textContent = LIVE.game || ''; $('#lb-up').textContent = upText();
+  $('#lb-view').textContent = LIVE.viewers != null ? LIVE.viewers + ' watching' : '';
 }
-if (demo) $('#live').hidden = false;
+function liveEntry(s) {
+  const title = s.title || 'Live on Twitch', th = s.thumb || '';
+  return { kind: 'live', id: 'live', code: 'LIVE NOW', lab: 'LIVE NOW: ' + clip(title, 22), big: clip(title, 80), title, game: s.game || '', date: s.started_at || '', dur: 0, views: s.viewers || 0, video: '',
+    thumb: th ? th + (th.includes('?') ? '&' : '?') + 't=' + Math.floor(Date.now() / 60000) : '', chat: '' };
+}
+function setLive(s) {
+  const was = liveVi >= 0;
+  if (!s || !s.live) {
+    LIVE = null; document.body.classList.remove('live');
+    if (was) { texCache.delete(liveVi); colCache.delete(liveVi); STREAMS.splice(liveVi, 1); liveVi = -1; if (mode === 'vods') applyView(true); }
+    return;
+  }
+  LIVE = s; document.body.classList.add('live'); paintBar();
+  if (!was) { STREAMS.push(liveEntry(s)); liveVi = STREAMS.length - 1; if (mode === 'vods') applyView(true); }
+}
+async function fetchLive() {
+  if (demo) return { live: true, title: 'Sample stream: chess night', game: 'Chess', viewers: 42, started_at: new Date(Date.now() - 83 * 60000).toISOString(), thumb: '' };
+  if (CFG.live_api) { const j = await getJson(CFG.live_api); if (j && typeof j.live === 'boolean') return j; }
+  if (CFG.live_check === false) return null;
+  const ask = (p) => fetch('https://decapi.me/twitch/' + p + '/' + encodeURIComponent(channel) + (p === 'uptime' ? '?precision=2' : '')).then((r) => (r.ok ? r.text() : '')).then((t) => t.trim()).catch(() => '');
+  const up = await ask('uptime'); if (!up || /offline|not found|error/i.test(up)) return { live: false };
+  const [title, game, vc] = await Promise.all([ask('title'), ask('game'), ask('viewercount')]);
+  return { live: true, up, title: /error|not found/i.test(title) ? '' : title, game: /error|not found/i.test(game) ? '' : game, viewers: /^\d+$/.test(vc) ? +vc : null,
+    thumb: 'https://static-cdn.jtvnw.net/previews-ttv/live_user_' + encodeURIComponent(channel.toLowerCase()) + '-640x360.jpg' };
+}
+const pollLive = () => fetchLive().then(setLive).catch(() => {});
+if (!demo) setInterval(() => { if (!document.hidden) pollLive(); }, 60000);
+setInterval(paintBar, 30000);
 
 layout();
 allocate(true);
@@ -792,7 +900,10 @@ $('#f-hub').textContent = statsText(curList);
 Promise.resolve(document.fonts && document.fonts.ready).catch(() => {}).then(() => {
   measureLabels(); loadT = performance.now(); last = loadT; T0 = loadT;
   if (empty) toast('THE ARCHIVE STARTS WITH YOUR NEXT STREAM');
-  const m = location.hash.match(/^#v(\w+)$/); if (m) { const i = VODS.findIndex((v) => v.id === m[1]); if (i >= 0) openPlayer(i); }
+  pollLive();
+  const m = location.hash.match(/^#v(\w+)(?:@(\d+))?$/), mc = location.hash.match(/^#c([\w-]+)$/);
+  if (m) { const i = VODS.findIndex((v) => v.id === m[1]); if (i >= 0) openPlayer(i, m[2] ? +m[2] : 0); }
+  else if (mc && CLIPS.some((c) => c.id === mc[1])) { setMode('clips'); openPlayer(CLIPS.findIndex((c) => c.id === mc[1])); }
   requestAnimationFrame(render);
 });
 })();

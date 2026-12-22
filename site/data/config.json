@@ -1,1 +1,5 @@
-{"channel":"ewyoustink","github_user":"EwYouStinky"}
+{
+  "channel": "ewyoustink",
+  "github_user": "EwYouStinky",
+  "live_api": "https://eys-live.abregochris09.workers.dev"
+}

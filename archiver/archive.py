@@ -12,6 +12,7 @@ import requests
 from archiver.index_store import load_index, merge_vod, save_index
 
 INDEX_PATH = os.path.join(os.path.dirname(__file__), "..", "site", "data", "vods.json")
+CLIPS_PATH = os.path.join(os.path.dirname(__file__), "..", "site", "data", "clips.json")
 
 
 def paginate(fetch_page, max_pages: int = 50) -> list:
@@ -50,6 +51,48 @@ def process_vod(vod: dict, downloader, uploader, chat_fetcher=None) -> dict | No
         except Exception as exc:
             print(f"no chat for {vod['id']}: {exc}", file=sys.stderr)
     return entry
+
+
+def normalize_clip(c: dict, broadcaster_id: str) -> dict:
+    """Map one Helix clip object to the shape the archiver works with."""
+    return {
+        "id": c["id"], "title": c.get("title") or "Untitled clip", "date": c["created_at"],
+        "duration_s": int(round(float(c.get("duration") or 0))), "views": int(c.get("view_count", 0)),
+        "source_url": c["url"], "thumb_url": c.get("thumbnail_url", ""),
+        "creator": c.get("creator_name", ""), "by_me": str(c.get("creator_id", "")) == str(broadcaster_id),
+        "vod_id": str(c.get("video_id") or ""), "vod_offset_s": c.get("vod_offset"),
+    }
+
+
+def keep_clip(clip: dict, min_views: int) -> bool:
+    """Clips the streamer made are always kept; a viewer's clip needs min_views."""
+    return bool(clip["by_me"]) or clip["views"] >= min_views
+
+
+def fetch_new_clips(client, known_ids: set[str], min_views: int) -> list[dict]:
+    return [c for c in client.list_clips() if c["id"] not in known_ids and keep_clip(c, min_views)]
+
+
+def process_clip(clip: dict, downloader, uploader, thumb_fetcher=None) -> dict | None:
+    try:
+        url = uploader(downloader(clip["source_url"]), f"clips/{clip['id']}.mp4")
+    except Exception as exc:  # any failure: write nothing, retry next run
+        print(f"skip clip {clip['id']}: {exc}", file=sys.stderr)
+        return None
+    entry = {k: v for k, v in clip.items() if k not in ("source_url", "by_me")}
+    entry["video_url"] = url
+    if thumb_fetcher and clip.get("thumb_url"):
+        try:  # a mirrored thumbnail survives Twitch deleting the clip and loads without CORS trouble
+            entry["thumb_url"] = uploader(thumb_fetcher(clip["thumb_url"]), f"clips/{clip['id']}.jpg")
+        except Exception as exc:
+            print(f"no thumb for clip {clip['id']}: {exc}", file=sys.stderr)
+    return entry
+
+
+def refresh_clip_views(index: list[dict], latest: list[dict]) -> list[dict]:
+    """View counts keep changing: copy the newest count onto clips we already hold."""
+    views = {c["id"]: c["views"] for c in latest}
+    return [{**c, "views": views.get(c["id"], c["views"])} for c in index]
 
 
 def content_type_for(key: str) -> str:
@@ -111,6 +154,12 @@ class TwitchClient:
         tok.raise_for_status()
         self.h = {"Client-Id": cid, "Authorization": f"Bearer {tok.json()['access_token']}"}
         self.channel = channel
+        self._uid = None
+
+    def _user_id(self) -> str:
+        if not self._uid:
+            self._uid = self._get("users", login=self.channel)[0]["id"]
+        return self._uid
 
     def _page(self, path, **params):
         r = requests.get(f"https://api.twitch.tv/helix/{path}", headers=self.h, params=params, timeout=30)
@@ -122,11 +171,32 @@ class TwitchClient:
         return self._page(path, **params)[0]
 
     def list_videos(self) -> list[dict]:
-        uid = self._get("users", login=self.channel)[0]["id"]
+        uid = self._user_id()
         live = bool(self._get("streams", user_id=uid))
         vids = paginate(lambda c: self._page("videos", user_id=uid, type="archive", first=100,
                                              **({"after": c} if c else {})))
         return [normalize_video(v, live=live and i == 0) for i, v in enumerate(vids)]
+
+
+    def list_clips(self) -> list[dict]:
+        uid = self._user_id()
+        clips = paginate(lambda c: self._page("clips", broadcaster_id=uid, first=100, **({"after": c} if c else {})))
+        return [normalize_clip(c, uid) for c in clips]
+
+
+def download_clip(url: str) -> str:
+    out = os.path.join(tempfile.mkdtemp(), "clip.mp4")
+    subprocess.run(["yt-dlp", "-f", "best[height<=720]/best", "-o", out, url], check=True)
+    return out
+
+
+def download_thumb(url: str) -> str:
+    r = requests.get(url, timeout=30)
+    r.raise_for_status()
+    out = os.path.join(tempfile.mkdtemp(), "thumb.jpg")
+    with open(out, "wb") as f:
+        f.write(r.content)
+    return out
 
 
 def download(url: str) -> str:
@@ -153,13 +223,39 @@ def main() -> int:
     index = load_index(INDEX_PATH)
     upload = make_uploader()
     limit = int(os.environ.get("MAX_PER_RUN", "3"))
-    todo = pick_batch(fetch_new_vods(TwitchClient(channel), {v["id"] for v in index}), limit)
+    client = TwitchClient(channel)
+    todo = pick_batch(fetch_new_vods(client, {v["id"] for v in index}), limit)
     for vod in todo:
         entry = process_vod(vod, download, upload, download_chat)
         if entry:
             index = merge_vod(index, entry)
             save_index(INDEX_PATH, index)
+    try:  # clips are a bonus: a failure here never fails the run that saved the streams
+        archive_clips(client, upload)
+    except Exception as exc:
+        print(f"clips skipped: {exc}", file=sys.stderr)
     return 0
+
+
+def archive_clips(client, upload) -> None:
+    min_views = int(os.environ.get("CLIP_MIN_VIEWS", "3"))
+    limit = int(os.environ.get("MAX_CLIPS_PER_RUN", "20"))
+    index = load_index(CLIPS_PATH)
+    latest = client.list_clips()
+    index = refresh_clip_views(index, latest)
+    known = {c["id"] for c in index}
+    todo = sorted(fetch_new_clips(_Fixed(latest), known, min_views), key=lambda c: c["date"], reverse=True)[:limit]
+    for clip in todo:
+        entry = process_clip(clip, download_clip, upload, download_thumb)
+        if entry:
+            index = merge_vod(index, entry)
+    save_index(CLIPS_PATH, index)
+
+
+class _Fixed:
+    """Lets fetch_new_clips reuse a list already fetched this run."""
+    def __init__(self, clips): self.clips = clips
+    def list_clips(self): return self.clips
 
 
 if __name__ == "__main__":
