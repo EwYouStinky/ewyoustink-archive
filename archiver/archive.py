@@ -201,7 +201,7 @@ def download_thumb(url: str) -> str:
 
 def download(url: str) -> str:
     out = os.path.join(tempfile.mkdtemp(), "vod.mp4")
-    subprocess.run(["yt-dlp", "-f", "best[height<=720]/best", "-o", out, url], check=True)
+    subprocess.run(["yt-dlp", "-f", "best[height<=480]/best", "-o", out, url], check=True)
     return out
 
 
