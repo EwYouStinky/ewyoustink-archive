@@ -21,7 +21,7 @@ jobs:
       - name: Install TwitchDownloaderCLI (chat download)
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release download -R lay295/TwitchDownloader -p '*Linux-x64.zip' -D /tmp/td
+          gh release download 1.56.5 -R lay295/TwitchDownloader -p '*Linux-x64.zip' -D /tmp/td
           unzip -o /tmp/td/*.zip -d /tmp/td/bin
           sudo install -m 755 /tmp/td/bin/TwitchDownloaderCLI /usr/local/bin/TwitchDownloaderCLI
       - run: python -m archiver.archive

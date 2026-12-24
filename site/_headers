@@ -1,0 +1,6 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://pub-0197c6a8ffd9461287800eef11c66137.r2.dev https://static-cdn.jtvnw.net; media-src 'self' blob: https://pub-0197c6a8ffd9461287800eef11c66137.r2.dev; connect-src 'self' https://pub-0197c6a8ffd9461287800eef11c66137.r2.dev https://eys-live.abregochris09.workers.dev https://api.github.com https://decapi.me; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
