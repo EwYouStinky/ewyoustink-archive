@@ -29,9 +29,9 @@ RELEASES = {
     "deepstonecrypt": {"at": "2020-11-21T18:00:00Z", "contest_h": 0},
     "vaultofglass": {"at": "2021-05-22T17:00:00Z", "contest_h": 0},
     "vowofthedisciple": {"at": "2022-03-05T18:00:00Z", "contest_h": 24},
-    "kingsfall": {"at": "2022-08-26T17:00:00Z", "contest_h": 24},
+    "kingsfall": {"at": "2022-08-26T17:00:00Z", "contest_h": 0, "challenge_h": 24},
     "rootofnightmares": {"at": "2023-03-10T18:00:00Z", "contest_h": 24},
-    "crotasend": {"at": "2023-09-01T17:00:00Z", "contest_h": 24},
+    "crotasend": {"at": "2023-09-01T17:00:00Z", "contest_h": 0, "challenge_h": 24},
     "salvationsedge": {"at": "2024-06-07T17:00:00Z", "contest_h": 48},
     "desertperpetual": {"at": "2025-07-19T17:00:00Z", "contest_h": 24},
     "shatteredthrone": {"at": "2018-09-25T17:00:00Z", "contest_h": 0},
@@ -78,7 +78,8 @@ def _week_end(at):
 def launch_tags(rel, done):
     at = _ts(rel["at"])
     return {"dayone": at <= done < at + timedelta(hours=24), "weekone": at <= done < _week_end(at),
-            "contest": at <= done < at + timedelta(hours=rel.get("contest_h", 0))}
+            "contest": at <= done < at + timedelta(hours=rel.get("contest_h", 0)),
+            "challenge": at <= done < at + timedelta(hours=rel.get("challenge_h", 0))}
 
 
 def split_name(name):
@@ -119,7 +120,7 @@ def aggregate(runs, infos, defs, releases=None):
             "name": base, "image": d.get("image", ""), "clears": 0, "full": 0, "fastest": None,
             "flawless": 0, "solo": 0, "duo": 0, "trio": 0, "master": 0, "first": r["when"], "last": r["when"],
             "recent": [], "diffs": {}, "_fs": [],
-            "tags": {"dayone": False, "weekone": False, "contest": False}})
+            "tags": {"dayone": False, "weekone": False, "contest": False, "challenge": False}})
         if diff not in HARD and d.get("image"):
             row["image"] = d["image"]
         row["clears"] += 1
