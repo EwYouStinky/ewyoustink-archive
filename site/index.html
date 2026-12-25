@@ -959,12 +959,12 @@ function fmtRun(sec) {
   const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60, p = (n) => String(n).padStart(2, '0');
   return h ? h + ':' + p(m) + ':' + p(x) : m + ':' + p(x);
 }
-function destinyCard(r) {
+function destinyCard(r, dungeon) {
   const c = mk('article', 'dcard'), im = mk('div', 'dimg');
   if (r.image) { const i = mk('img'); i.alt = ''; i.loading = 'lazy'; i.decoding = 'async'; i.src = 'https://www.bungie.net' + r.image; i.addEventListener('error', () => i.remove()); im.appendChild(i); }
   im.appendChild(mk('h3', null, r.name));
   const chips = mk('div', 'dchips');
-  [['Day One', r.tags && r.tags.dayone], ['Week One', r.tags && r.tags.weekone && !r.tags.dayone], ['Contest', r.tags && r.tags.contest], ['Flawless', r.flawless], ['Solo', r.solo], ['Duo', r.duo], ['Trio', r.trio]].forEach(([k, v]) => { if (v) chips.appendChild(mk('span', null, k)); });
+  [['Day One', r.tags && r.tags.dayone], ['Week One', r.tags && r.tags.weekone && !r.tags.dayone], ['Contest', r.tags && r.tags.contest], ['Flawless', r.flawless], ['Solo', r.solo], ['Duo', r.duo && !dungeon], ['Trio', r.trio]].forEach(([k, v]) => { if (v) chips.appendChild(mk('span', null, k)); });
   if (chips.children.length) im.appendChild(chips);
   const top = mk('div', 'dtop'), dots = mk('div', 'ddots');
   (r.recent || []).forEach((x) => {
@@ -999,7 +999,7 @@ function destinyView(d) {
   [['Raids', d.raids, 'raid clears'], ['Dungeons', d.dungeons, 'dungeon clears']].forEach(([title, rows]) => {
     if (!rows || !rows.length) return;
     const h = mk('h3', 'dsec', title); h.appendChild(mk('small', null, rows.length + ' completed'));
-    const g = mk('div', 'dgrid'); g.replaceChildren(...rows.map(destinyCard)); f.append(h, g);
+    const g = mk('div', 'dgrid'); g.replaceChildren(...rows.map((r) => destinyCard(r, title === 'Dungeons'))); f.append(h, g);
   });
   f.appendChild(mk('p', 'dnote', 'A full clear means the run was started from the beginning. Fastest time is the best full clear. Flawless means nobody on the fireteam died. Solo, duo and trio count full clears with that many players. Day One, Week One and Contest mark full clears made inside the launch window of each raid (Day One within 24 hours of release, Week One before the first weekly reset, Contest during contest mode). Release times are approximate. Stats come from the Bungie.net API and refresh automatically. Destiny 2 and its artwork belong to Bungie, Inc., and this site is not affiliated with Bungie.'));
   return f;
