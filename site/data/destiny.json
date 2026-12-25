@@ -198,7 +198,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 6700
   },
@@ -400,7 +401,8 @@
    "tags": {
     "dayone": false,
     "weekone": true,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 4267
   },
@@ -597,7 +599,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": null
   },
@@ -794,7 +797,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 3324
   },
@@ -996,7 +1000,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 4534
   },
@@ -1193,7 +1198,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 4302
   },
@@ -1395,7 +1401,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 4618
   },
@@ -1544,7 +1551,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 8366
   },
@@ -1660,7 +1668,8 @@
    "tags": {
     "dayone": false,
     "weekone": true,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 6169
   },
@@ -1766,7 +1775,8 @@
    "tags": {
     "dayone": false,
     "weekone": true,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 9627
   },
@@ -1865,7 +1875,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 5273
   },
@@ -1950,7 +1961,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": null
   },
@@ -2028,7 +2040,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 2049
   },
@@ -2092,7 +2105,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": null
   },
@@ -2142,7 +2156,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": null
   },
@@ -2197,7 +2212,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": null
   },
@@ -2233,7 +2249,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": null
   },
@@ -2269,7 +2286,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": null
   },
@@ -2305,7 +2323,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": null
   }
@@ -2504,7 +2523,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 1151
   },
@@ -2706,7 +2726,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 2810
   },
@@ -2918,7 +2939,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 2571
   },
@@ -3120,7 +3142,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 2820
   },
@@ -3337,7 +3360,8 @@
    "tags": {
     "dayone": true,
     "weekone": true,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 5077
   },
@@ -3497,7 +3521,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 2875
   },
@@ -3663,7 +3688,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 2871
   },
@@ -3790,7 +3816,8 @@
    "tags": {
     "dayone": false,
     "weekone": false,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 1313
   },
@@ -3910,7 +3937,8 @@
    "tags": {
     "dayone": true,
     "weekone": true,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 6581
   },
@@ -3967,7 +3995,8 @@
    "tags": {
     "dayone": false,
     "weekone": true,
-    "contest": false
+    "contest": false,
+    "challenge": false
    },
    "avg": 3282
   }
@@ -4189,5 +4218,5 @@
   "name": "Stinky",
   "code": "1885"
  },
- "updated": "2026-12-25T06:34:35Z"
+ "updated": "2026-12-25T06:38:51Z"
 }
