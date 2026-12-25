@@ -1,0 +1,236 @@
+"""Builds site/data/destiny.json: a raid and dungeon report from the public Bungie.net API.
+
+Needs one secret, BUNGIE_API_KEY (a free key from bungie.net/en/Application). The player is
+read from BUNGIE_NAME ("Name#1234") or "bungie_name" in site/data/config.json. Finished runs are
+looked up once in the post game carnage report and remembered in archiver/data/destiny_cache.json,
+so later runs only fetch new ones.
+"""
+import concurrent.futures as cf
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+API = "https://www.bungie.net/Platform"
+STATS = "https://stats.bungie.net/Platform"
+ROOT = "https://www.bungie.net"
+MODES = {"raid": 4, "dungeon": 82}
+HARD = {"master", "legend", "contest", "prestige", "grandmaster"}
+OUT = Path("site/data/destiny.json")
+CACHE = Path("archiver/data/destiny_cache.json")
+CONFIG = Path("site/data/config.json")
+
+
+class BungieError(Exception):
+    def __init__(self, code, status, message=""):
+        super().__init__(f"Bungie error {code} {status}: {message}")
+        self.code, self.status = code, status
+
+
+# ---------- pure logic (unit tested) ----------
+
+def split_name(name):
+    """'Vault of Glass: Master' -> ('Vault of Glass', 'master'); no suffix -> (name, '')."""
+    if ": " in name:
+        base, suffix = name.rsplit(": ", 1)
+        if base.strip():
+            return base.strip(), suffix.strip().lower()
+    return name.strip(), ""
+
+
+def pgcr_summary(pg):
+    """Reduce a post game carnage report to what the report needs."""
+    done = [e for e in pg.get("entries", []) if _val(e, "completed") == 1]
+    ids = {e.get("player", {}).get("destinyUserInfo", {}).get("membershipId") for e in done}
+    return {
+        "b": bool(pg.get("activityWasStartedFromBeginning")),
+        "n": len(ids),
+        "f": bool(done) and all(_val(e, "deaths") == 0 for e in done),
+    }
+
+
+def _val(entry, key):
+    return (entry.get("values", {}).get(key, {}).get("basic", {}) or {}).get("value")
+
+
+def aggregate(runs, infos, defs):
+    """runs: finished runs; infos: instance id -> pgcr_summary; defs: hash -> {name, image}."""
+    rows, seen = {}, set()
+    for r in sorted(runs, key=lambda r: r["when"]):
+        d = defs.get(str(r["hash"]))
+        if not d or r["iid"] in seen:
+            continue
+        seen.add(r["iid"])
+        base, diff = split_name(d["name"])
+        row = rows.setdefault((r["kind"], base), {
+            "name": base, "image": d.get("image", ""), "clears": 0, "full": 0, "fastest": None,
+            "flawless": 0, "solo": 0, "duo": 0, "trio": 0, "master": 0, "first": r["when"], "last": r["when"]})
+        if diff not in HARD and d.get("image"):
+            row["image"] = d["image"]
+        row["clears"] += 1
+        row["last"] = r["when"]
+        if diff in HARD:
+            row["master"] += 1
+        i = infos.get(r["iid"])
+        if i and i["b"]:
+            row["full"] += 1
+            if r["secs"] and (row["fastest"] is None or r["secs"] < row["fastest"]):
+                row["fastest"] = r["secs"]
+            if i["f"]:
+                row["flawless"] += 1
+            if i["n"] in (1, 2, 3):
+                row[("solo", "duo", "trio")[i["n"] - 1]] += 1
+    out = {"raids": [], "dungeons": []}
+    for (kind, _), row in rows.items():
+        out["raids" if kind == "raid" else "dungeons"].append(row)
+    for k in out:
+        out[k].sort(key=lambda x: (-x["clears"], x["name"]))
+    rows_all = out["raids"] + out["dungeons"]
+    out["totals"] = {
+        "raid": sum(x["clears"] for x in out["raids"]),
+        "dungeon": sum(x["clears"] for x in out["dungeons"]),
+        "full": sum(x["full"] for x in rows_all),
+        "flawless": sum(x["flawless"] for x in rows_all),
+    }
+    return out
+
+
+# ---------- Bungie API ----------
+
+def call(url, key, body=None, tries=5):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, headers={"X-API-Key": key, "Content-Type": "application/json"})
+    for n in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                payload = json.load(resp)
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504) and n < tries - 1:
+                time.sleep(min(30, 2 ** n))
+                continue
+            raise BungieError(e.code, "HTTP", e.reason)
+        except (urllib.error.URLError, TimeoutError):
+            if n < tries - 1:
+                time.sleep(2 ** n)
+                continue
+            raise
+        code = payload.get("ErrorCode", 1)
+        if code == 1:
+            return payload.get("Response")
+        if code in (31, 35, 36) and n < tries - 1:  # throttled or briefly unavailable
+            time.sleep(min(30, payload.get("ThrottleSeconds") or 2 ** n))
+            continue
+        raise BungieError(code, payload.get("ErrorStatus"), payload.get("Message", ""))
+
+
+def find_player(key, name, code):
+    found = call(f"{API}/Destiny2/SearchDestinyPlayerByBungieName/-1/", key,
+                 {"displayName": name, "displayNameCode": int(code)})
+    if not found:
+        raise SystemExit(f"No Destiny 2 account found for {name}#{code}")
+    primary = next((p for p in found if p.get("crossSaveOverride") and p["membershipType"] == p["crossSaveOverride"]), found[0])
+    return primary["membershipType"], primary["membershipId"]
+
+
+def character_ids(key, mtype, mid):
+    prof = call(f"{API}/Destiny2/{mtype}/Profile/{mid}/?components=100", key)
+    return (prof.get("profile", {}).get("data", {}) or {}).get("characterIds", [])
+
+
+def finished_runs(key, mtype, mid, cid, kind):
+    page = 0
+    while True:
+        url = f"{API}/Destiny2/{mtype}/Account/{mid}/Character/{cid}/Stats/Activities/?mode={MODES[kind]}&count=250&page={page}"
+        acts = (call(url, key) or {}).get("activities") or []
+        for a in acts:
+            if _val(a, "completed") != 1:
+                continue
+            det = a["activityDetails"]
+            yield {"iid": str(det["instanceId"]), "hash": det.get("directorActivityHash") or det["referenceId"],
+                   "kind": kind, "secs": _val(a, "activityDurationSeconds") or 0, "when": a["period"]}
+        if len(acts) < 250:
+            return
+        page += 1
+
+
+def fetch_defs(key, hashes):
+    manifest = call(f"{API}/Destiny2/Manifest/", key)
+    path = manifest["jsonWorldComponentContentPaths"]["en"]["DestinyActivityDefinition"]
+    with urllib.request.urlopen(urllib.request.Request(ROOT + path, headers={"X-API-Key": key}), timeout=180) as r:
+        all_defs = json.load(r)
+    out = {}
+    for h in hashes:
+        d = all_defs.get(str(h))
+        if d and d.get("displayProperties", {}).get("name"):
+            out[str(h)] = {"name": d["displayProperties"]["name"], "image": d.get("pgcrImage", "")}
+    return out
+
+
+# ---------- main ----------
+
+def _load(path, default):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def main():
+    key = os.environ.get("BUNGIE_API_KEY", "").strip()
+    if not key:
+        raise SystemExit("BUNGIE_API_KEY is not set")
+    who = os.environ.get("BUNGIE_NAME") or _load(CONFIG, {}).get("bungie_name", "")
+    if "#" not in who:
+        raise SystemExit('Set bungie_name in site/data/config.json, like "Name#1234"')
+    name, code = who.rsplit("#", 1)
+    try:
+        mtype, mid = find_player(key, name, code)
+        runs = {}
+        for cid in character_ids(key, mtype, mid):
+            for kind in MODES:
+                for r in finished_runs(key, mtype, mid, cid, kind):
+                    runs[r["iid"]] = r
+    except BungieError as e:
+        if e.code in (5, 1618, 2101, 2102):  # Bungie is down for maintenance: keep the old data
+            print("Bungie API unavailable, keeping existing data:", e)
+            return
+        if e.code == 1665:
+            raise SystemExit("Your Bungie privacy settings hide activity history. Make it public at bungie.net/en/Profile/Settings")
+        raise
+    cache = _load(CACHE, {"pgcr": {}, "defs": {}})
+    todo = [i for i in runs if i not in cache["pgcr"]]
+    print(f"{len(runs)} finished runs, {len(todo)} new")
+
+    def one(iid):
+        pg = call(f"{STATS}/Destiny2/Stats/PostGameCarnageReport/{iid}/", key)
+        return iid, pgcr_summary(pg)
+
+    with cf.ThreadPoolExecutor(max_workers=6) as ex:
+        for fut in cf.as_completed([ex.submit(one, i) for i in todo]):
+            try:
+                iid, info = fut.result()
+                cache["pgcr"][iid] = info
+            except Exception as e:  # leave it for the next run
+                print("pgcr failed:", e)
+    need = {str(r["hash"]) for r in runs.values()} - set(cache["defs"])
+    if need:
+        cache["defs"].update(fetch_defs(key, need))
+    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    CACHE.write_text(json.dumps(cache, separators=(",", ":")))
+    report = aggregate(list(runs.values()), cache["pgcr"], cache["defs"])
+    report["player"] = {"name": name, "code": code}
+    old = _load(OUT, {})
+    if {k: v for k, v in old.items() if k != "updated"} != report:
+        report["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        OUT.write_text(json.dumps(report, indent=1, ensure_ascii=False))
+        print("wrote", OUT)
+    else:
+        print("no changes")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

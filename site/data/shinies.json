@@ -1,0 +1,230 @@
+[
+ {
+  "nick": "Dippy Dotz",
+  "name": "Ampharos",
+  "dex": 181,
+  "method": "5x horde",
+  "enc": 24762,
+  "date": "2023-10-17",
+  "nature": "Quiet",
+  "ivs": "31/0/24/21/28/20"
+ },
+ {
+  "nick": "Blues Clues",
+  "name": "Cryogonal",
+  "dex": 615,
+  "method": "5x horde",
+  "enc": 40062,
+  "date": "2024-08-07",
+  "nature": "Quirky",
+  "ivs": "31/13/21/8/31/7"
+ },
+ {
+  "nick": "CreamerNation",
+  "name": "Vanillish",
+  "dex": 583,
+  "method": "5x horde",
+  "enc": 42931,
+  "date": "2024-08-13",
+  "nature": "Naive",
+  "ivs": "31/31/22/13/5/29"
+ },
+ {
+  "nick": "Bob Ross",
+  "name": "Smeargle",
+  "dex": 235,
+  "method": "5x horde",
+  "enc": 113322,
+  "date": "2024-08-27",
+  "nature": "Adamant",
+  "ivs": "24/3/31/29/0/14"
+ },
+ {
+  "nick": "Olly",
+  "name": "Donphan",
+  "dex": 232,
+  "method": "single",
+  "enc": 22117,
+  "date": "2024-09-14",
+  "nature": "Serious",
+  "ivs": "26/29/3/17/9/31"
+ },
+ {
+  "nick": "Gumballina",
+  "name": "Golem",
+  "dex": 76,
+  "method": "single",
+  "enc": 12024,
+  "date": "2024-09-22",
+  "nature": "Rash",
+  "ivs": "8/31/26/20/31/31"
+ },
+ {
+  "nick": "Stinky",
+  "name": "Weezing",
+  "dex": 110,
+  "method": "5x horde",
+  "enc": 3923,
+  "date": "2024-09-24",
+  "nature": "Docile",
+  "ivs": "31/30/5/31/7/22"
+ },
+ {
+  "nick": "Snpais Waifu",
+  "name": "Gardevoir",
+  "dex": 282,
+  "method": "3x horde",
+  "enc": 28803,
+  "date": "2024-10-03",
+  "nature": "Modest",
+  "ivs": "31/24/25/31/22/31"
+ },
+ {
+  "nick": "Cookie!",
+  "name": "Maractus",
+  "dex": 556,
+  "method": "3x horde",
+  "enc": 20576,
+  "date": "2024-10-10",
+  "nature": "Impish",
+  "ivs": "14/20/22/14/31/29"
+ },
+ {
+  "nick": "Buttercup",
+  "name": "Jellicent",
+  "dex": 593,
+  "method": "5x horde",
+  "enc": 57233,
+  "date": "2024-10-21",
+  "nature": "Quiet",
+  "ivs": "31/29/7/29/5/8"
+ },
+ {
+  "nick": "Chunky Cheeks",
+  "name": "Patrat",
+  "dex": 504,
+  "method": "single",
+  "enc": 12733,
+  "date": "2024-12-13",
+  "nature": "Serious",
+  "ivs": "1/14/9/31/18/26"
+ },
+ {
+  "nick": "Pearl",
+  "name": "Seel",
+  "dex": 86,
+  "method": "mysterious ball",
+  "enc": null,
+  "date": "2025-01-10",
+  "nature": "Careful",
+  "ivs": "13/31/8/23/28/27"
+ },
+ {
+  "nick": "Cotton Candy",
+  "name": "Munna",
+  "dex": 517,
+  "method": "single",
+  "enc": 45981,
+  "date": "2025-01-27",
+  "nature": "Jolly",
+  "ivs": "21/23/28/28/31/11"
+ },
+ {
+  "nick": "Googly",
+  "name": "Muk",
+  "dex": 89,
+  "method": "5x horde",
+  "enc": 19307,
+  "date": "2025-02-09",
+  "nature": "Bashful",
+  "ivs": "13/1/4/31/24/23"
+ },
+ {
+  "nick": "Starburst",
+  "name": "Luvdisc",
+  "dex": 370,
+  "method": "fishing",
+  "enc": 358,
+  "date": "2025-02-13",
+  "nature": "Docile",
+  "ivs": "21/16/8/20/31/24"
+ },
+ {
+  "nick": "Oogly Boogly",
+  "name": "Spiritomb",
+  "dex": 442,
+  "method": "egg",
+  "enc": 29450,
+  "date": "2025-04-15",
+  "nature": "Adamant",
+  "ivs": "2/25/16/20/22/19"
+ },
+ {
+  "nick": "Poof",
+  "name": "Jigglypuff",
+  "dex": 39,
+  "method": "safari",
+  "enc": 15724,
+  "date": "2025-06-10",
+  "nature": "Lax",
+  "ivs": "31/21/22/9/29/0"
+ },
+ {
+  "name": "Rhyperior",
+  "dex": 464,
+  "method": "5x horde",
+  "enc": 43007,
+  "date": "2025-07-22",
+  "nature": "Bashful",
+  "ivs": "30/31/12/31/8/11"
+ },
+ {
+  "name": "Krabby",
+  "dex": 98,
+  "method": "fishing",
+  "enc": 80386,
+  "date": "2026-01-02",
+  "nature": "Hardy",
+  "ivs": "27/3/27/3/22/31"
+ },
+ {
+  "name": "Krabby",
+  "dex": 98,
+  "method": "fishing",
+  "enc": 55171,
+  "date": "2026-05-13",
+  "nature": "Relaxed",
+  "ivs": "31/1/21/13/25/26"
+ },
+ {
+  "nick": "Honeynut",
+  "name": "Combee",
+  "dex": 415,
+  "method": "honey tree",
+  "enc": 17117,
+  "date": "2026-07-26",
+  "nature": "Naughty",
+  "ivs": "31/26/31/16/23/24",
+  "secret": true
+ },
+ {
+  "nick": "Deebory",
+  "name": "Skarmory",
+  "dex": 227,
+  "method": "swarm",
+  "enc": 3143,
+  "date": "2026-07-29",
+  "nature": "Rash",
+  "ivs": "16/31/0/12/21/15"
+ },
+ {
+  "nick": "iDoItForBigP",
+  "name": "Croagunk",
+  "dex": 453,
+  "method": "5x horde",
+  "enc": 72937,
+  "date": "2026-08-24",
+  "nature": "Careful",
+  "ivs": "31/0/28/23/29/20"
+ }
+]
