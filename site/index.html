@@ -54,8 +54,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--base);color:var(
 .stile{display:flex;flex-direction:column;align-items:center;outline:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sball{position:relative;width:100%;max-width:200px;aspect-ratio:1}
 .ssheet{position:absolute;inset:0;background:url(img/ball-sheet.webp) 0 0/400% 300% no-repeat;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
-.sglow{position:absolute;left:50%;top:60%;width:90%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.3);border-radius:50%;background:radial-gradient(circle,rgba(255,216,107,.55),rgba(255,216,107,0) 62%);opacity:0;pointer-events:none;mix-blend-mode:screen}
-.shalo{position:absolute;left:50%;top:58%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,216,107,.34),rgba(255,216,107,0) 64%);pointer-events:none;mix-blend-mode:screen;animation:spulse 3.4s ease-in-out infinite}
+.sglow{position:absolute;left:50%;top:60%;width:90%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.3);border-radius:50%;background:radial-gradient(circle,rgba(255,216,107,.55),rgba(255,216,107,0) 62%);opacity:0;pointer-events:none}
+.shalo{position:absolute;left:50%;top:58%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,216,107,.34),rgba(255,216,107,0) 64%);pointer-events:none;opacity:.5}
 @keyframes spulse{0%,100%{opacity:.25;scale:.92}50%{opacity:.8;scale:1.06}}
 .sspr{position:absolute;left:50%;width:44%;transform-origin:50% 100%;image-rendering:pixelated;opacity:0;pointer-events:none;filter:drop-shadow(0 0 10px rgba(255,216,107,.8))}
 .sstar{position:absolute;width:24%;aspect-ratio:1;left:60%;opacity:0;pointer-events:none;color:var(--gold);filter:drop-shadow(0 0 6px rgba(255,216,107,.95))}
@@ -81,9 +81,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--base);color:var(
 #pn-in{position:relative}
 .sbg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:#0f0e14}
 .sbl{position:absolute;inset:0}
-.sbl.a{animation:shue 48s linear infinite}
+.sbl.a{}
 .sbl.b{opacity:0;transition:opacity 1.1s ease}.sbg.hot .sbl.b{opacity:1}.sbg.hot .sbl.a{opacity:.35;transition:opacity 1.1s ease}.sbl.a{transition:opacity 1.1s ease}
-.sb{position:absolute;width:70vmax;height:70vmax;left:50%;top:50%;margin:-35vmax 0 0 -35vmax;border-radius:50%;opacity:.55}
+.sb{will-change:transform;position:absolute;width:70vmax;height:70vmax;left:50%;top:50%;margin:-35vmax 0 0 -35vmax;border-radius:50%;opacity:.55}
 .sbl.a .sb:nth-child(1){background:radial-gradient(circle,#6b3bff,transparent 62%);animation:sf1 26s ease-in-out infinite alternate}
 .sbl.a .sb:nth-child(2){background:radial-gradient(circle,#10b9c4,transparent 62%);animation:sf2 31s ease-in-out infinite alternate}
 .sbl.a .sb:nth-child(3){background:radial-gradient(circle,#ff4f8b,transparent 62%);animation:sf3 23s ease-in-out infinite alternate}
@@ -1081,6 +1081,7 @@ const rc = (n) => { let s = ''; for (let i = 0; i < n; i++) s += CHARS[Math.rand
 function scramble(txt) { return String(txt).replace(/\S/g, () => CHARS[Math.random() * 36 | 0]); }
 
 function render(now) {
+  if (pnOpen) { last = now; requestAnimationFrame(render); return; }   /* the panel covers the canvas: skip the heavy WebGL passes */
   const dt = Math.min(.05, (now - last) / 1000); last = now; frame++;
   /* every card eases toward its slot like a CSS transition: quick off the mark, slow to settle */
   const glide = 1 - Math.exp(-dt * 7);   /* drag release only */
