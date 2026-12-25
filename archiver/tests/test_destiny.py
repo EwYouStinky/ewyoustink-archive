@@ -115,3 +115,37 @@ def test_main_end_to_end_with_fake_api(tmp_path, monkeypatch):
     first = out["updated"]
     destiny.main()  # nothing new: file untouched, nothing refetched
     assert json.loads((tmp_path / "site/data/destiny.json").read_text())["updated"] == first
+
+
+def test_timeline_counts_clears_per_month_by_kind():
+    runs = [run("a", "1", when="2025-01-05T10:00:00Z"), run("b", "1", when="2025-01-20T10:00:00Z"),
+            run("c", "3", kind="dungeon", when="2025-03-02T10:00:00Z"), run("d", "99", when="2025-02-01T10:00:00Z")]
+    out = aggregate(runs, {}, DEFS)
+    assert out["timeline"] == [{"m": "2025-01", "raid": 2, "dungeon": 0}, {"m": "2025-03", "raid": 0, "dungeon": 1}]
+
+
+def test_recent_runs_flag_full_flawless_and_players():
+    runs = [run("a", "1", secs=2000, when="2025-01-05T10:00:00Z"), run("b", "1", secs=1500, when="2025-01-06T10:00:00Z"),
+            run("c", "1", secs=900, when="2025-01-07T10:00:00Z")]
+    out = aggregate(runs, {"a": info(begin=False), "b": info(n=3, flawless=True), "c": info(n=6)}, DEFS)
+    rec = out["raids"][0]["recent"]
+    assert [x["w"] for x in rec] == ["2025-01-05", "2025-01-06", "2025-01-07"]
+    assert [(x["b"], x["f"], x["n"]) for x in rec] == [(False, False, 6), (True, True, 3), (True, False, 6)]
+
+
+def test_recent_keeps_only_the_latest_24():
+    runs = [run(str(i), "1", when="2025-01-%02dT10:00:00Z" % (i + 1)) for i in range(30)]
+    assert len(aggregate(runs, {}, DEFS)["raids"][0]["recent"]) == 24
+
+
+def test_average_is_over_full_clears_only():
+    runs = [run("a", "1", secs=1000), run("b", "1", secs=2000), run("c", "1", secs=9999)]
+    out = aggregate(runs, {"a": info(), "b": info(), "c": info(begin=False)}, DEFS)
+    assert out["raids"][0]["avg"] == 1500
+    assert aggregate([run("a", "1")], {}, DEFS)["raids"][0]["avg"] is None
+
+
+def test_difficulty_breakdown_lists_normal_first_with_fastest_full():
+    runs = [run("a", "2", secs=3000), run("b", "1", secs=2500), run("c", "1", secs=2400), run("d", "2", secs=2000)]
+    out = aggregate(runs, {"a": info(), "b": info(), "c": info(begin=False), "d": info(begin=False)}, DEFS)
+    assert out["raids"][0]["diffs"] == [{"name": "Normal", "clears": 2, "fastest": 2500}, {"name": "Master", "clears": 2, "fastest": 3000}]

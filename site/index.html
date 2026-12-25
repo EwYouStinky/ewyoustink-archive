@@ -109,21 +109,34 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--base);color:var(
 .dsec small{font-family:"Instrument Sans",system-ui,sans-serif;font-size:max(12px,.85vw);color:var(--mute);letter-spacing:0}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:1.4vw;font-family:"Instrument Sans",system-ui,sans-serif}
 .dcard{position:relative;border-radius:10px;overflow:hidden;background:#17151f;min-width:0;display:flex;flex-direction:column}
-.dimg{position:relative;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#2a2640,#14121c)}
-.dimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.85) brightness(.7);transition:transform .6s cubic-bezier(.16,1,.3,1),filter .4s}
-.dimg::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#17151f 0,rgba(23,21,31,0) 70%)}
-.dcard:hover .dimg img{transform:scale(1.04);filter:saturate(1) brightness(.9)}
-.dbody{padding:0 1.2em 1.2em;margin-top:-2.2em;position:relative;z-index:1}
-.dbody h3{margin:0 0 .8em;font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:max(20px,1.6vw);line-height:1.1;letter-spacing:-.005em}
-.dstat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4em .8em;margin:0}
+.dimg{position:relative;aspect-ratio:16/7;overflow:hidden;background:linear-gradient(135deg,#2a2640,#14121c)}
+.dimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.9) brightness(.8);transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.dimg::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(23,21,31,.85) 0,rgba(23,21,31,0) 65%);pointer-events:none}
+.dcard:hover .dimg img{transform:scale(1.04)}
+.dimg h3{position:absolute;left:1em;bottom:1.9em;margin:0;z-index:1;font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:max(20px,1.7vw);line-height:1.1;letter-spacing:-.005em;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.dchips{position:absolute;right:0;bottom:0;z-index:2;display:flex;font-family:"Instrument Sans",system-ui,sans-serif;font-size:max(11px,.78vw)}
+.dchips span{background:var(--gold);color:#17151f;font-weight:600;padding:.25em .7em;margin-left:2px}
+.dbody{padding:1.1em 1.2em 1.2em;font-family:"Instrument Sans",system-ui,sans-serif}
+.dtop{display:flex;align-items:center;justify-content:space-between;gap:1em;padding-bottom:1em;border-bottom:1px solid rgba(231,228,238,.1)}
+.ddots{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0;max-width:70%}
+.ddots i{display:block;width:9px;height:9px;border-radius:50%}
+.ddots .fc{background:#10b9c4}.ddots .cp{background:rgba(231,228,238,.28)}
+.ddots .st{width:15px;height:15px;border-radius:0;color:var(--gold);filter:drop-shadow(0 0 4px rgba(255,216,107,.7))}
+.ddots .st svg{width:100%;height:100%;display:block}
+.dbigc{text-align:right;line-height:1;flex:none}
+.dbigc b{display:block;font-family:"Fraunces",Georgia,serif;font-weight:400;font-size:max(30px,2.6vw)}
+.dbigc span{font-size:max(11px,.75vw);color:var(--mute)}
+.dstat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4em .8em;margin:1em 0 0}
 .dstat div{min-width:0}
 .dstat dt{font-size:max(11px,.75vw);color:var(--mute);margin:0 0 .25em}
-.dstat dd{margin:0;font-size:max(16px,1.2vw);font-variant-numeric:tabular-nums;font-weight:500}
+.dstat dd{margin:0;font-size:max(15px,1.1vw);font-variant-numeric:tabular-nums;font-weight:500}
 .dstat dd.z{color:var(--mute);font-weight:400}
-.dtags{display:flex;flex-wrap:wrap;gap:.3em .9em;margin:1em 0 0;font-size:max(11px,.78vw);color:var(--mute);min-height:1.3em}
-.dtags .g{color:var(--gold)}
+.ddf{margin-top:1em;padding-top:.4em;border-top:1px solid rgba(231,228,238,.1);font-size:max(12px,.85vw)}
+.ddf div{display:grid;grid-template-columns:1fr 3em 5em;gap:.5em;padding:.45em 0;border-bottom:1px solid rgba(231,228,238,.06)}
+.ddf span:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+.ddf .z{color:var(--mute)}
 .dnote{font-family:"Instrument Sans",system-ui,sans-serif;color:var(--mute);font-size:max(12px,.85vw);margin:7vh 0 0;max-width:70ch;line-height:1.6}
-@media(max-width:759px){#pn h2.dh{font-size:12vw}.dgrid{gap:14px}.dstat dt{font-size:11px}.dstat dd{font-size:16px}}
+@media(max-width:759px){#pn h2.dh{font-size:12vw}.dgrid{gap:14px}.dstat dt{font-size:11px}.dstat dd{font-size:15px}.dimg h3{font-size:22px}.dbigc b{font-size:32px}.ddots{max-width:62%}}
 #n-destiny{left:67.4%;top:4.5%}
 #n-shiny{left:54.6%;top:1.7%}
 #logo{position:fixed;left:50%;top:.6%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--txt);text-decoration:none}
@@ -232,17 +245,32 @@ body.live :is(#n-lab,#n-grid,#n-clips,#n-about,#n-talk,#logo,#fb){margin-top:var
 #ov.clipmode{grid-template-columns:minmax(0,1fr)}
 #ov.clipmode #chat{display:none}
 #ov.clipmode #pl-main{width:min(100%,860px);margin:0 auto}
+/* nav: two rows, each pair stacked in one column */
+#n-grid{left:calc(31.1% - 2.7em);top:calc(1.7% - .55em);display:inline-flex;align-items:center;justify-content:center;width:2.2em;height:2.2em;opacity:.75}
+#n-grid::after{content:none}
+#n-grid svg{width:1.45em;height:1.45em;display:block}
+#n-grid .ic-grid,#n-grid[aria-pressed="true"] .ic-list{display:none}
+#n-grid[aria-pressed="true"] .ic-grid{display:block}
+#n-grid:hover,#n-grid[aria-pressed="true"]{opacity:1}
+#n-clips{left:31.1%;top:4.5%}
+#n-destiny{left:54.6%;top:4.5%}
+#n-about{left:66.4%;top:4.5%}
+@media (max-width:759px){
+#n-lab{left:12%;top:5.6%}#n-clips{left:12%;top:8.6%}#n-grid{left:5%;top:calc(5.6% - .55em)}
+#n-shiny{left:38%;top:5.6%}#n-destiny{left:38%;top:8.6%}
+#n-talk{left:auto;right:6%;top:5.6%}#n-about{left:auto;right:6%;top:8.6%}
+}
 </style>
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="cross" width="956" height="540" aria-label="Spinning cross. Click to jump ahead in the strip." role="button" tabindex="0"></canvas>
 
+<button class="lnk" type="button" id="n-grid" aria-pressed="false" aria-label="Toggle grid view" title="Grid view"><svg class="ic-list" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg><svg class="ic-grid" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M2 2h7v7H2zM11 2h7v7h-7zM2 11h7v7H2zM11 11h7v7h-7z"/></svg></button>
 <button class="lnk" id="n-lab" type="button" aria-current="page">ALL VODS</button>
 <button class="lnk" id="n-clips" type="button">CLIPS</button>
 <button class="lnk" id="n-shiny" type="button">SHINY SHOWCASE</button>
 <button class="lnk" id="n-destiny" type="button">RAID REPORT</button>
-<button class="lnk" id="n-grid" type="button" aria-pressed="false">LIST/GRID</button>
 <a id="logo" href="https://twitch.tv/ewyoustink" aria-label="ewyoustink on Twitch">
   <svg viewBox="0 0 40 46" fill="none" stroke="#e7e4ee" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M20 2v26M12 9h16"/><circle cx="20" cy="30" r="7"/><circle cx="20" cy="30" r="2.4"/><path d="M10 30h-5M35 30h-5M17 37l-4 7M23 37l4 7"/></svg>
   <span>EYS</span>
@@ -934,14 +962,30 @@ function fmtRun(sec) {
 function destinyCard(r) {
   const c = mk('article', 'dcard'), im = mk('div', 'dimg');
   if (r.image) { const i = mk('img'); i.alt = ''; i.loading = 'lazy'; i.decoding = 'async'; i.src = 'https://www.bungie.net' + r.image; i.addEventListener('error', () => i.remove()); im.appendChild(i); }
-  const b = mk('div', 'dbody'); b.appendChild(mk('h3', null, r.name));
+  im.appendChild(mk('h3', null, r.name));
+  const chips = mk('div', 'dchips');
+  [['Flawless', r.flawless], ['Solo', r.solo], ['Duo', r.duo], ['Trio', r.trio]].forEach(([k, v]) => { if (v) chips.appendChild(mk('span', null, k)); });
+  if (chips.children.length) im.appendChild(chips);
+  const top = mk('div', 'dtop'), dots = mk('div', 'ddots');
+  (r.recent || []).forEach((x) => {
+    const low = x.b && x.n >= 1 && x.n <= 3, star = x.b && (x.f || low), e = mk('i', star ? 'st' : x.b ? 'fc' : 'cp');
+    if (star) e.innerHTML = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.5l3 6.9 7.5.7-5.7 4.9 1.7 7.3L12 17.3 5.5 21.3l1.7-7.3L1.5 9.1l7.5-.7z"/></svg>';
+    e.title = x.w + (x.s ? ', ' + fmtRun(x.s) : '') + (x.b ? '' : ', checkpoint') + (x.f ? ', flawless' : '') + (low ? ', ' + ['solo', 'duo', 'trio'][x.n - 1] : '');
+    dots.appendChild(e);
+  });
+  const big = mk('div', 'dbigc'); big.append(mk('b', null, String(r.clears)), mk('span', null, 'clears'));
+  top.append(dots, big);
   const dl = mk('dl', 'dstat');
-  [['Clears', r.clears], ['Full', r.full], ['Fastest', r.fastest ? fmtRun(r.fastest) : '-'], ['Flawless', r.flawless]].forEach(([k, v]) => {
+  [['Fastest', r.fastest ? fmtRun(r.fastest) : '-'], ['Average', r.avg ? fmtRun(r.avg) : '-'], ['Full clears', r.full], ['Flawless', r.flawless]].forEach(([k, v]) => {
     const d = mk('div'), dd = mk('dd', v === 0 || v === '-' ? 'z' : null, String(v)); d.append(mk('dt', null, k), dd); dl.appendChild(d);
   });
-  const tags = mk('p', 'dtags');
-  [['Solo', r.solo], ['Duo', r.duo], ['Trio', r.trio], ['Master', r.master]].forEach(([k, v]) => { if (v) tags.appendChild(mk('span', k === 'Master' ? 'g' : null, k + ' ' + v)); });
-  b.append(dl, tags); c.append(im, b);
+  const b = mk('div', 'dbody'); b.append(top, dl);
+  if (r.diffs && r.diffs.length > 1) {
+    const tb = mk('div', 'ddf');
+    r.diffs.forEach((x) => { const row = mk('div'); row.append(mk('span', null, x.name), mk('span', null, String(x.clears)), mk('span', x.fastest ? null : 'z', x.fastest ? fmtRun(x.fastest) : '-')); tb.appendChild(row); });
+    b.appendChild(tb);
+  }
+  c.append(im, b);
   return c;
 }
 function destinyView(d) {

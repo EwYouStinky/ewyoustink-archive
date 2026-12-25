@@ -59,7 +59,7 @@ def _val(entry, key):
 
 def aggregate(runs, infos, defs):
     """runs: finished runs; infos: instance id -> pgcr_summary; defs: hash -> {name, image}."""
-    rows, seen = {}, set()
+    rows, seen, months = {}, set(), {}
     for r in sorted(runs, key=lambda r: r["when"]):
         d = defs.get(str(r["hash"]))
         if not d or r["iid"] in seen:
@@ -68,22 +68,37 @@ def aggregate(runs, infos, defs):
         base, diff = split_name(d["name"])
         row = rows.setdefault((r["kind"], base), {
             "name": base, "image": d.get("image", ""), "clears": 0, "full": 0, "fastest": None,
-            "flawless": 0, "solo": 0, "duo": 0, "trio": 0, "master": 0, "first": r["when"], "last": r["when"]})
+            "flawless": 0, "solo": 0, "duo": 0, "trio": 0, "master": 0, "first": r["when"], "last": r["when"],
+            "recent": [], "diffs": {}, "_fs": []})
         if diff not in HARD and d.get("image"):
             row["image"] = d["image"]
         row["clears"] += 1
+        mo = months.setdefault(r["when"][:7], {"raid": 0, "dungeon": 0})
+        mo[r["kind"]] += 1
         row["last"] = r["when"]
         if diff in HARD:
             row["master"] += 1
         i = infos.get(r["iid"])
+        dn = "Normal" if diff in ("", "standard", "normal") else diff.capitalize()
+        dd = row["diffs"].setdefault(dn, {"name": dn, "clears": 0, "fastest": None})
+        dd["clears"] += 1
+        row["recent"].append({"w": r["when"][:10], "s": r["secs"], "b": bool(i and i["b"]), "f": bool(i and i["b"] and i["f"]), "n": i["n"] if i else 0})
         if i and i["b"]:
             row["full"] += 1
+            row["_fs"].append(r["secs"])
+            if r["secs"] and (dd["fastest"] is None or r["secs"] < dd["fastest"]):
+                dd["fastest"] = r["secs"]
             if r["secs"] and (row["fastest"] is None or r["secs"] < row["fastest"]):
                 row["fastest"] = r["secs"]
             if i["f"]:
                 row["flawless"] += 1
             if i["n"] in (1, 2, 3):
                 row[("solo", "duo", "trio")[i["n"] - 1]] += 1
+    for row in rows.values():
+        fs = [x for x in row.pop("_fs") if x]
+        row["avg"] = round(sum(fs) / len(fs)) if fs else None
+        row["recent"] = row["recent"][-24:]
+        row["diffs"] = sorted(row["diffs"].values(), key=lambda d: (d["name"] != "Normal", d["name"]))
     out = {"raids": [], "dungeons": []}
     for (kind, _), row in rows.items():
         out["raids" if kind == "raid" else "dungeons"].append(row)
@@ -96,6 +111,7 @@ def aggregate(runs, infos, defs):
         "full": sum(x["full"] for x in rows_all),
         "flawless": sum(x["flawless"] for x in rows_all),
     }
+    out["timeline"] = [{"m": m, **months[m]} for m in sorted(months)]
     return out
 
 
