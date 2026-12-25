@@ -149,3 +149,50 @@ def test_difficulty_breakdown_lists_normal_first_with_fastest_full():
     runs = [run("a", "2", secs=3000), run("b", "1", secs=2500), run("c", "1", secs=2400), run("d", "2", secs=2000)]
     out = aggregate(runs, {"a": info(), "b": info(), "c": info(begin=False), "d": info(begin=False)}, DEFS)
     assert out["raids"][0]["diffs"] == [{"name": "Normal", "clears": 2, "fastest": 2500}, {"name": "Master", "clears": 2, "fastest": 3000}]
+
+
+REL = {"vaultofglass": {"at": "2025-01-03T17:00:00Z", "contest_h": 48}}
+
+
+def tags(runs, infos):
+    return aggregate(runs, infos, DEFS, REL)["raids"][0]["tags"]
+
+
+def test_day_one_needs_a_full_clear_within_24h_of_release():
+    r = run("a", "1", secs=3600, when="2025-01-03T18:00:00Z")      # finishes 19:00 the same day
+    assert tags([r], {"a": info()}) == {"dayone": True, "weekone": True, "contest": True}
+    late = run("b", "1", secs=3600, when="2025-01-04T17:30:00Z")   # finishes 18:30 next day
+    assert tags([late], {"b": info()}) == {"dayone": False, "weekone": True, "contest": True}
+
+
+def test_week_one_ends_at_the_first_tuesday_reset():
+    ok = run("a", "1", secs=60, when="2025-01-07T16:00:00Z")
+    assert tags([ok], {"a": info()})["weekone"] is True
+    after = run("b", "1", secs=60, when="2025-01-07T17:30:00Z")
+    assert tags([after], {"b": info()}) == {"dayone": False, "weekone": False, "contest": False}
+
+
+def test_contest_window_uses_the_raids_contest_hours():
+    r = run("a", "1", secs=60, when="2025-01-05T16:00:00Z")        # 47h after release
+    assert tags([r], {"a": info()})["contest"] is True
+    r2 = run("b", "1", secs=60, when="2025-01-05T18:00:00Z")       # 49h after release
+    assert tags([r2], {"b": info()})["contest"] is False
+
+
+def test_checkpoint_and_unknown_activities_get_no_tags():
+    r = run("a", "1", secs=60, when="2025-01-03T18:00:00Z")
+    assert tags([r], {"a": info(begin=False)}) == {"dayone": False, "weekone": False, "contest": False}
+    other = aggregate([run("p", "3", kind="dungeon", when="2025-01-03T18:00:00Z")], {"p": info()}, DEFS, REL)
+    assert other["dungeons"][0]["tags"] == {"dayone": False, "weekone": False, "contest": False}
+
+
+def test_master_clears_do_not_count_for_launch_tags():
+    r = run("a", "2", secs=60, when="2025-01-03T18:00:00Z")
+    assert tags([r], {"a": info()}) == {"dayone": False, "weekone": False, "contest": False}
+
+
+def test_every_release_key_matches_a_normalised_activity_name():
+    from archiver.destiny import RELEASES, norm
+    for name in ["The Desert Perpetual", "Salvation's Edge", "King's Fall", "Vesper's Host", "Warlord's Ruin",
+                 "The Shattered Throne", "Crota's End", "Vow of the Disciple", "Garden of Salvation"]:
+        assert norm(name) in RELEASES, name
