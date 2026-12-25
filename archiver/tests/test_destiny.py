@@ -210,5 +210,34 @@ def test_challenge_tag_uses_challenge_hours_and_contest_stays_separate():
 def test_real_release_table_splits_challenge_and_contest_raids():
     from archiver.destiny import RELEASES
     assert RELEASES["kingsfall"]["challenge_h"] == 24 and RELEASES["kingsfall"]["contest_h"] == 0
-    assert RELEASES["crotasend"]["challenge_h"] == 24
+    assert RELEASES["crotasend"]["challenge_h"] == 96
     assert RELEASES["vowofthedisciple"]["contest_h"] == 24
+
+
+def test_root_of_nightmares_contest_covers_march_11_evening_eastern():
+    from archiver.destiny import RELEASES, launch_tags, _ts
+    assert launch_tags(RELEASES["rootofnightmares"], _ts("2023-03-12T01:51:31Z"))["contest"] is True
+
+
+def test_legacy_raids_tag_any_completed_clear_because_old_runs_lack_start_info():
+    rel = {"vaultofglass": {"at": "2025-01-03T17:00:00Z", "contest_h": 0, "legacy": True}}
+    r = run("a", "1", secs=60, when="2025-01-05T10:00:00Z")
+    t = aggregate([r], {"a": info(begin=False)}, DEFS, rel)["raids"][0]["tags"]
+    assert t["weekone"] is True
+
+
+def test_leviathan_family_is_in_the_release_table():
+    from archiver.destiny import RELEASES, norm
+    for n in ["Leviathan", "Leviathan, Eater of Worlds", "Leviathan, Spire of Stars", "Scourge of the Past", "Crown of Sorrow"]:
+        assert RELEASES[norm(n)].get("legacy") is True, n
+
+
+def test_sundered_doctrine_launch_clear_is_contest_and_day_one():
+    from archiver.destiny import RELEASES, launch_tags, _ts
+    t = launch_tags(RELEASES["sundereddoctrine"], _ts("2025-02-07T19:30:00Z"))
+    assert t["contest"] and t["dayone"]
+
+
+def test_vespers_host_contest_covers_the_first_weekend():
+    from archiver.destiny import RELEASES, launch_tags, _ts
+    assert launch_tags(RELEASES["vespershost"], _ts("2024-10-13T04:16:01Z"))["contest"] is True

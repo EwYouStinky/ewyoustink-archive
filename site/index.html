@@ -964,7 +964,7 @@ function destinyCard(r, dungeon) {
   if (r.image) { const i = mk('img'); i.alt = ''; i.loading = 'lazy'; i.decoding = 'async'; i.src = 'https://www.bungie.net' + r.image; i.addEventListener('error', () => i.remove()); im.appendChild(i); }
   im.appendChild(mk('h3', null, r.name));
   const chips = mk('div', 'dchips');
-  [['Day One', r.tags && r.tags.dayone], ['Week One', r.tags && r.tags.weekone && !r.tags.dayone && !r.tags.contest && !r.tags.challenge], ['Contest', r.tags && r.tags.contest], ['Challenge', r.tags && r.tags.challenge], ['Flawless', r.flawless], ['Solo', r.solo], ['Duo', r.duo && !dungeon], ['Trio', r.trio]].forEach(([k, v]) => { if (v) chips.appendChild(mk('span', null, k)); });
+  [['Contest', r.tags && r.tags.contest], ['Challenge', r.tags && r.tags.challenge], ['Day One', r.tags && r.tags.dayone], ['Week One', r.tags && r.tags.weekone && !r.tags.dayone && !r.tags.contest && !r.tags.challenge], ['Flawless', r.flawless], ['Solo', r.solo], ['Duo', r.duo && !dungeon], ['Trio', r.trio && !dungeon]].forEach(([k, v]) => { if (v) chips.appendChild(mk('span', null, k)); });
   if (chips.children.length) im.appendChild(chips);
   const top = mk('div', 'dtop'), dots = mk('div', 'ddots');
   (r.recent || []).forEach((x) => {

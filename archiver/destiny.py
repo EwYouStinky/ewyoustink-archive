@@ -24,14 +24,19 @@ HARD = {"master", "legend", "contest", "prestige", "grandmaster"}
 # windows Bungie confirmed; where a longer window is possible the shorter one is used, so
 # a Contest tag is never given for a clear that missed the window.
 RELEASES = {
+    "leviathan": {"at": "2017-09-13T17:00:00Z", "contest_h": 0, "legacy": True},
+    "leviathaneaterofworlds": {"at": "2017-12-08T18:00:00Z", "contest_h": 0, "legacy": True},
+    "leviathanspireofstars": {"at": "2018-04-10T17:00:00Z", "contest_h": 0, "legacy": True},
+    "scourgeofthepast": {"at": "2018-12-07T18:00:00Z", "contest_h": 0, "legacy": True},
+    "crownofsorrow": {"at": "2019-06-04T17:00:00Z", "contest_h": 0, "legacy": True},
     "lastwish": {"at": "2018-09-14T17:00:00Z", "contest_h": 0},
     "gardenofsalvation": {"at": "2019-10-05T17:00:00Z", "contest_h": 0},
     "deepstonecrypt": {"at": "2020-11-21T18:00:00Z", "contest_h": 0},
     "vaultofglass": {"at": "2021-05-22T17:00:00Z", "contest_h": 0},
     "vowofthedisciple": {"at": "2022-03-05T18:00:00Z", "contest_h": 24},
     "kingsfall": {"at": "2022-08-26T17:00:00Z", "contest_h": 0, "challenge_h": 24},
-    "rootofnightmares": {"at": "2023-03-10T18:00:00Z", "contest_h": 24},
-    "crotasend": {"at": "2023-09-01T17:00:00Z", "contest_h": 0, "challenge_h": 24},
+    "rootofnightmares": {"at": "2023-03-10T18:00:00Z", "contest_h": 48},
+    "crotasend": {"at": "2023-09-01T17:00:00Z", "contest_h": 0, "challenge_h": 96},
     "salvationsedge": {"at": "2024-06-07T17:00:00Z", "contest_h": 48},
     "desertperpetual": {"at": "2025-07-19T17:00:00Z", "contest_h": 24},
     "shatteredthrone": {"at": "2018-09-25T17:00:00Z", "contest_h": 0},
@@ -42,8 +47,8 @@ RELEASES = {
     "spireofthewatcher": {"at": "2022-12-09T17:00:00Z", "contest_h": 0},
     "ghostsofthedeep": {"at": "2023-05-26T17:00:00Z", "contest_h": 0},
     "warlordsruin": {"at": "2023-12-01T17:00:00Z", "contest_h": 0},
-    "vespershost": {"at": "2024-10-11T17:00:00Z", "contest_h": 0},
-    "sundereddoctrine": {"at": "2025-02-07T17:00:00Z", "contest_h": 0},
+    "vespershost": {"at": "2024-10-11T17:00:00Z", "contest_h": 48},
+    "sundereddoctrine": {"at": "2025-02-07T17:00:00Z", "contest_h": 24},
 }
 OUT = Path("site/data/destiny.json")
 CACHE = Path("archiver/data/destiny_cache.json")
@@ -134,16 +139,16 @@ def aggregate(runs, infos, defs, releases=None):
         dd = row["diffs"].setdefault(dn, {"name": dn, "clears": 0, "fastest": None})
         dd["clears"] += 1
         row["recent"].append({"w": r["when"][:10], "s": r["secs"], "b": bool(i and i["b"]), "f": bool(i and i["b"] and i["f"]), "n": i["n"] if i else 0})
+        rel = releases.get(norm(base))
+        if rel and (i and i["b"] or rel.get("legacy")) and (diff not in HARD or diff == "contest"):
+            t = launch_tags(rel, _ts(r["when"]) + timedelta(seconds=r["secs"] or 0))
+            if diff == "contest":
+                t["contest"] = True
+            for k, v in t.items():
+                row["tags"][k] = row["tags"][k] or v
         if i and i["b"]:
             row["full"] += 1
             row["_fs"].append(r["secs"])
-            rel = releases.get(norm(base))
-            if rel and (diff not in HARD or diff == "contest"):
-                t = launch_tags(rel, _ts(r["when"]) + timedelta(seconds=r["secs"] or 0))
-                if diff == "contest":
-                    t["contest"] = True
-                for k, v in t.items():
-                    row["tags"][k] = row["tags"][k] or v
             if r["secs"] and (dd["fastest"] is None or r["secs"] < dd["fastest"]):
                 dd["fastest"] = r["secs"]
             if r["secs"] and (row["fastest"] is None or r["secs"] < row["fastest"]):
