@@ -922,13 +922,13 @@ function shinyHead(list, tiles) {
   const hi = withEnc.reduce((a, m) => (m.enc > a.enc ? m : a)), lo = withEnc.reduce((a, m) => (m.enc < a.enc ? m : a));
   const nm = (m) => (m.nick ? m.nick + ', ' + m.name : m.name);
   const f = document.createDocumentFragment();
-  const le = mk('p', 'sh-lede'); le.append('Every shiny I have caught in PokeMMO, from ' + mon(list[0].date) + ' to ' + mon(list[list.length - 1].date) + '. Hover a ball to open it.'); f.appendChild(le);
+  const le = mk('p', 'sh-lede'); le.append('Every shiny I have caught in PokeMMO, from ' + mon(list[0].date) + ' to ' + mon(list[list.length - 1].date) + '. Hover over a ball to open it.'); f.appendChild(le);
   const tm = mk('p', 'sh-team'); const ta = mk('a', null, 'Team Synergy'); ta.href = 'https://synergymmo.com/'; ta.target = '_blank'; ta.rel = 'noopener noreferrer'; tm.append('Proud member of ', ta); f.appendChild(tm);
   const st = mk('div', 'shs');
   [[list.length, 'shinies caught'], [fmt(tot), 'encounters across every hunt'], [fmt(hi.enc), 'longest hunt, ' + nm(hi)], [fmt(lo.enc), 'fastest hunt, ' + nm(lo)]].forEach(([n, l]) => { const d = mk('div'); d.append(mk('b', null, n), mk('span', null, l)); st.appendChild(d); });
   f.appendChild(st);
   const tl = mk('div', 'stl'), yr = mk('div', 'stl-yr'), rd = mk('div', 'stl-read');
-  const idle = () => { rd.replaceChildren('Caught in order, oldest to newest. Hover a dot.'); };
+  const idle = () => { rd.replaceChildren('Caught in order, oldest to newest. Hover over a dot.'); };
   idle();
   let seen = '';
   list.forEach((m, i) => {
