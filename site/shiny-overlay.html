@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shiny slideshow overlay</title>
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:"Fraunces";font-weight:500;src:url(fonts/fraunces-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:400;src:url(fonts/instrument-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:500;src:url(fonts/instrument-sans-latin-500-normal.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent}
+body{font-family:"Instrument Sans",system-ui,sans-serif;color:#f4f1fa;--c:#ffd86b}
+#stage{position:absolute;left:50%;top:50%;width:520px;height:880px;transform-origin:0 0}
+#slide{position:absolute;inset:0;opacity:0;transform:translateY(40px);transition:opacity .45s,transform .6s cubic-bezier(.16,1,.3,1)}
+#slide.in{opacity:1;transform:none}
+#ball{position:absolute;left:50px;top:80px;width:420px;height:420px}
+#ball.shake{animation:shake .8s ease-in-out}
+@keyframes shake{0%,100%{rotate:0deg}20%{rotate:-9deg}40%{rotate:8deg}60%{rotate:-6deg}80%{rotate:4deg}}
+#ball{transform-origin:50% 92%}
+#sheet{position:absolute;inset:0;background:url(img/ball-sheet.webp) 0 0/400% 300% no-repeat;filter:drop-shadow(0 14px 18px rgba(0,0,0,.6))}
+#glow{position:absolute;left:50%;top:60%;width:100%;height:100%;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,var(--c),transparent 62%);opacity:0}
+#spr{position:absolute;left:105px;width:210px;height:210px;bottom:185px;object-fit:contain;object-position:50% 100%;image-rendering:pixelated;opacity:0;transform-origin:50% 100%;filter:drop-shadow(0 0 3px rgba(0,0,0,.8)) drop-shadow(0 0 14px var(--c))}
+#fx{position:absolute;inset:-40px;pointer-events:none}
+#fx i{position:absolute;aspect-ratio:1;translate:-50% -50%;opacity:0;background:var(--sc,#fff);clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);animation:sp var(--d) cubic-bezier(.3,.7,.2,1) var(--w) both}
+@keyframes sp{0%{opacity:0;transform:scale(0) rotate(-40deg)}35%{opacity:1;transform:scale(1.15)}60%{opacity:1;transform:scale(.8) rotate(25deg)}100%{opacity:0;transform:scale(0) rotate(80deg)}}
+#fx b{position:absolute;left:50%;top:52%;border-radius:50%;translate:-50% -50%;opacity:0}
+#fx .rg{width:140px;height:140px;border:4px solid #ffd86b;animation:rg 1.2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rg{0%{opacity:.95;transform:scale(.2)}100%{opacity:0;transform:scale(3.4)}}
+#fx .ry{width:640px;height:640px;background:repeating-conic-gradient(rgba(255,236,170,.75) 0 4deg,transparent 4deg 18deg);-webkit-mask:radial-gradient(circle,#000,transparent 62%);mask:radial-gradient(circle,#000,transparent 62%);animation:ry 2s ease-out both}
+@keyframes ry{0%{opacity:0;transform:rotate(0) scale(.3)}30%{opacity:.9}100%{opacity:0;transform:rotate(70deg) scale(1.1)}}
+#card{position:absolute;left:20px;right:20px;top:520px;padding:18px 24px 20px;text-align:center;background:rgba(15,14,20,.88);border-radius:18px;border-top:4px solid var(--c);box-shadow:0 12px 30px rgba(0,0,0,.45);opacity:0;transform:translateY(16px);transition:opacity .35s,transform .45s cubic-bezier(.16,1,.3,1)}
+#card.show{opacity:1;transform:none}
+#nm{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:44px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sp{font-size:21px;color:rgba(244,241,250,.7);margin-top:2px}
+#info{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(244,241,250,.18);font-size:22px;font-weight:500}
+#info small{display:block;font-size:14px;font-weight:400;color:rgba(244,241,250,.6)}
+#info .wide{grid-column:1/-1}
+#count{margin-top:12px;font-size:14px;color:rgba(244,241,250,.55);font-variant-numeric:tabular-nums}
+.secret #card{border-top-color:#ffd86b;box-shadow:0 0 34px rgba(255,216,107,.55)}
+.secret #nm{color:#ffd86b}
+
+/* ?card=mini : name and species only */
+.mini #info,.mini #count{display:none}
+
+/* ?layout=wide : ball on the left, card on the right */
+.wide #stage{width:960px;height:520px}
+.wide #card{left:490px;right:20px;top:150px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="slide">
+    <div id="ball"><div id="glow"></div><div id="sheet"></div><img id="spr" alt=""><div id="fx"></div></div>
+    <div id="card"><div id="nm"></div><div id="sp"></div><div id="info"></div><div id="count"></div></div>
+  </div>
+</div>
+<script>
+(() => {
+  const EMBED = window.EMBED || null;
+  const q = new URLSearchParams(location.search);
+  const HOLD = Math.max(2, Number(q.get('hold')) || 8) * 1000;
+  const SHUFFLE = q.get('shuffle') === '1';
+  if (q.get('card') === 'mini') document.body.classList.add('mini');
+  if (q.get('layout') === 'wide') document.body.classList.add('wide');
+
+  const $ = (s) => document.querySelector(s);
+  const stage = $('#stage'), slide = $('#slide'), ball = $('#ball'), sheet = $('#sheet'), glow = $('#glow'), spr = $('#spr'), fx = $('#fx'), card = $('#card');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  const fit = () => {
+    const w = stage.offsetWidth, h = stage.offsetHeight, s = Math.min(innerWidth / w, innerHeight / h);
+    stage.style.transform = 'scale(' + s + ') translate(-50%,-50%)';
+  };
+  addEventListener('resize', fit); fit();
+
+  function frame(f) {
+    sheet.style.backgroundPosition = (f % 4 / 3 * 100) + '% ' + (Math.floor(f / 4) / 2 * 100) + '%';
+    const p = f / 11, e = p < .35 ? 0 : Math.min(1, (p - .35) / .65), k = 1 - Math.pow(1 - e, 3);
+    spr.style.opacity = k;
+    spr.style.transform = 'translateY(' + (60 - 60 * k) + 'px) scale(' + (.3 + .7 * k) + ')';
+    glow.style.opacity = p * .45;
+  }
+
+  function accent(img) {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 40;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, 40, 40);
+      const d = x.getImageData(0, 0, 40, 40).data, bins = new Map();
+      for (let i = 0; i < d.length; i += 4) {
+        const R = d[i], G = d[i + 1], B = d[i + 2], mx = Math.max(R, G, B), sat = mx ? (mx - Math.min(R, G, B)) / mx : 0;
+        if (d[i + 3] < 140 || mx < 90 || sat < .3) continue;
+        const key = (R >> 5) << 6 | (G >> 5) << 3 | (B >> 5), b = bins.get(key) || [0, 0, 0, 0, 0];
+        b[0] += R; b[1] += G; b[2] += B; b[3]++; b[4] += .4 + sat; bins.set(key, b);
+      }
+      const top = [...bins.values()].sort((a, b) => b[4] - a[4])[0];
+      return top ? 'rgb(' + [0, 1, 2].map((i) => Math.round(top[i] / top[3])).join(',') + ')' : '#ffd86b';
+    } catch (e) { return '#ffd86b'; }
+  }
+
+  function sparkle(secret) {
+    const n = secret ? 28 : 12;
+    fx.replaceChildren();
+    if (secret) for (const c of ['ry', 'rg']) { const b = document.createElement('b'); b.className = c; fx.appendChild(b); }
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 6.283 + Math.random() * .6, r = (secret ? 28 : 24) + Math.random() * (secret ? 22 : 17);
+      const s = document.createElement('i');
+      s.style.cssText = 'left:' + (50 + Math.cos(a) * r) + '%;top:' + (50 + Math.sin(a) * r * .9) + '%;width:' + (24 + Math.random() * 30) + 'px;--w:' + (Math.random() * (secret ? 1.4 : .5)) + 's;--d:' + (secret ? 1.2 : .9) + 's;--sc:' + (secret ? 'hsl(' + Math.floor(Math.random() * 360) + ' 100% 75%)' : (i % 3 ? '#fff' : '#ffe9a0'));
+      fx.appendChild(s);
+    }
+  }
+
+  function row(label, value, wide) {
+    if (value === null || value === undefined || value === '') return;
+    const d = document.createElement('div'), s = document.createElement('small');
+    if (wide) d.className = 'wide';
+    s.textContent = label; d.append(s, String(value)); $('#info').appendChild(d);
+  }
+
+  function fill(m, i, total) {
+    $('#nm').textContent = m.nick || m.name;
+    $('#sp').textContent = (m.secret ? 'Secret shiny' : 'Shiny') + (m.nick ? ' ' + m.name : '');
+    $('#info').replaceChildren();
+    row('Method', m.method);
+    row('Encounters', m.enc ? m.enc.toLocaleString('en-US') : '');
+    row('Nature', m.nature);
+    row('Caught', m.date ? new Date(m.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
+    row('IVs', m.ivs, true);
+    $('#count').textContent = (i + 1) + ' of ' + total;
+    let size = 44; const nm = $('#nm'); nm.style.fontSize = size + 'px';
+    while (nm.scrollWidth > nm.clientWidth && size > 26) nm.style.fontSize = --size + 'px';
+  }
+
+  async function show(m, i, total) {
+    const src = EMBED ? EMBED.sprites[m.dex] : 'img/shiny/' + m.dex + '.gif';
+    spr.src = src;
+    try { await spr.decode(); } catch (e) { return; }
+    document.body.style.setProperty('--c', accent(spr));
+    document.body.classList.toggle('secret', !!m.secret);
+    fill(m, i, total);
+    frame(0); slide.classList.add('in');
+    await sleep(600);
+    ball.classList.add('shake'); await sleep(850); ball.classList.remove('shake');
+    for (let f = 1; f < 12; f++) { frame(f); if (f === 5) sparkle(m.secret); await sleep(55); }
+    card.classList.add('show');
+    await sleep(HOLD);
+    card.classList.remove('show'); fx.replaceChildren();
+    for (let f = 10; f >= 0; f--) { frame(f); await sleep(40); }
+    await sleep(200);
+    slide.classList.remove('in');
+    await sleep(550);
+  }
+
+  async function load() {
+    if (EMBED) return EMBED.list;
+    const r = await fetch('data/shinies.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }
+
+  (async () => {
+    if (EMBED) sheet.style.backgroundImage = 'url(' + EMBED.sheet + ')';
+    else await new Promise((r) => { const s = new Image(); s.onload = s.onerror = r; s.src = 'img/ball-sheet.webp'; });
+    let list = [];
+    for (;;) {
+      /* re-read every loop, so a new catch shows up without refreshing OBS */
+      try { list = await load(); } catch (e) { if (!list.length) { await sleep(5000); continue; } }
+      if (!list.length) { await sleep(5000); continue; }
+      const order = list.slice();
+      if (SHUFFLE) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      for (let i = 0; i < order.length; i++) await show(order[i], i, order.length);
+      await sleep(100);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
