@@ -592,9 +592,9 @@ function tagInfo(vi) {
   return { kind: (Date.now() - Date.parse(VODS[vi].date)) < 7 * 864e5 ? 'new' : 'latest' };
 }
 function drawSash(g, w, h, kind, ph) {
-  const ca = .78, vw = Math.min(w, h * ca), vh = vw / ca, vx = (w - vw) / 2, vy = (h - vh) / 2, d = vw * .40, bh = vw * .115;
-  g.save(); g.beginPath(); g.rect(vx, vy, vw, vh); g.clip();
-  g.translate(vx + vw - d / 2, vy + d / 2); g.rotate(Math.PI / 4);
+  const ca = .78, vw = Math.min(w, h * ca), vh = vw / ca, vx = (w - vw) / 2, vy = (h - vh) / 2, d = vw * .44, bh = vw * .115, ins = vw * .04;
+  g.save(); g.beginPath(); g.rect(vx + ins, vy + ins, vw - ins * 2, vh - ins * 2); g.clip();
+  g.translate(vx + vw - ins - d / 2, vy + ins + d / 2); g.rotate(Math.PI / 4);
   const L = d * Math.SQRT2 + bh * 2, gr = g.createLinearGradient(0, -bh / 2, 0, bh / 2);
   if (kind === 'new') { const k = .5 + .5 * ph; gr.addColorStop(0, 'rgb(' + (255 - 20 * (1 - k)) + ',' + (226 - 30 * (1 - k)) + ',' + (130 - 40 * (1 - k)) + ')'); gr.addColorStop(1, 'rgb(' + (240 - 30 * (1 - k)) + ',' + (176 - 30 * (1 - k)) + ',' + (40) + ')'); g.shadowColor = 'rgba(255,216,107,' + (.35 + .55 * ph) + ')'; g.shadowBlur = bh * (.25 + .9 * ph); }
   else { gr.addColorStop(0, '#9a7bff'); gr.addColorStop(1, '#5b3fd0'); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = bh * .3; }
