@@ -58,6 +58,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--base);color:var(
 .stile{display:flex;flex-direction:column;align-items:center;outline:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sball{position:relative;width:100%;max-width:200px;aspect-ratio:1}
 .ssheet{position:absolute;inset:0;background:url(img/ball-sheet.webp) 0 0/400% 300% no-repeat;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+.ssheet.egg{background-image:url(img/egg-sheet.webp);background-size:600% 400%;transform-origin:50% 96%;animation:segg 3.2s ease-in-out infinite}
+.stile.open .ssheet.egg{animation:none}
+@keyframes segg{0%,70%,100%{rotate:0deg}76%{rotate:6deg}82%{rotate:-5deg}88%{rotate:3deg}94%{rotate:-1deg}}
+@media (prefers-reduced-motion:reduce){.ssheet.egg{animation:none}}
 .sglow{position:absolute;left:50%;top:60%;width:90%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.3);border-radius:50%;background:radial-gradient(circle,rgba(255,216,107,.55),rgba(255,216,107,0) 62%);opacity:0;pointer-events:none}
 .shalo{position:absolute;left:50%;top:58%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,216,107,.34),rgba(255,216,107,0) 64%);pointer-events:none;opacity:.5}
 @keyframes spulse{0%,100%{opacity:.25;scale:.92}50%{opacity:.8;scale:1.06}}
@@ -863,6 +867,7 @@ function renderRepos(box, repos) {
   }));
 }
 const SHEET = { n: 12, cols: 4, rows: 3, ms: 48 };
+const EGG = { n: 24, cols: 6, rows: 4, ms: 70 };
 const shinyBg = { el: null, owner: null };
 function spritePalette(img) {
   try {
@@ -903,7 +908,7 @@ function shinyTile(m) {
   const t = mk('div', 'stile' + (m.secret ? ' secret' : '')); t.tabIndex = 0; t.setAttribute('role', 'button');
   const enc = m.enc ? m.enc.toLocaleString('en-US') : '';
   t.setAttribute('aria-label', (m.secret ? 'Secret shiny ' : 'Shiny ') + m.name + (m.nick ? ' "' + m.nick + '"' : '') + (m.method ? ', ' + m.method : '') + (enc ? ', ' + enc + ' encounters' : ''));
-  const ball = mk('div', 'sball'), halo = mk('div', 'shalo'), glow = mk('div', 'sglow'), sheet = mk('div', 'ssheet'), star = mk('div', 'sstar');
+  const ball = mk('div', 'sball'), halo = mk('div', 'shalo'), glow = mk('div', 'sglow'), sheet = mk('div', m.egg ? 'ssheet egg' : 'ssheet'), star = mk('div', 'sstar');
   star.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 0l2.6 8.4L23 12l-8.4 3.6L12 24l-2.6-8.4L1 12l8.4-3.6z"/></svg>';
   const spr = mk('img', 'sspr'); spr.alt = ''; spr.decoding = 'async'; spr.src = 'img/shiny/' + m.dex + '.gif';
   const fx = mk('div', 'sfx'); fx.setAttribute('aria-hidden', 'true');
@@ -916,7 +921,7 @@ function shinyTile(m) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283 + Math.random() * .6, rad = (sec ? 30 : 24) + Math.random() * (sec ? 26 : 20);
       const e = mk('i'); e.innerHTML = STAR;
-      e.style.cssText = '--x:' + (50 + Math.cos(a) * rad).toFixed(1) + '%;--y:' + (52 + Math.sin(a) * rad * .9).toFixed(1) + '%;--s:' + ((sec ? 11 : 9) + Math.random() * (sec ? 11 : 9)).toFixed(1) + '%;--w:' + (.3 + Math.random() * (sec ? .9 : .5)).toFixed(2) + 's;--d:' + (sec ? 1.1 : .85) + 's;--c:' + (sec ? 'hsl(' + Math.round(Math.random() * 360) + ' 100% 78%)' : (i % 3 ? '#fff' : '#ffe9a0'));
+      e.style.cssText = '--x:' + (50 + Math.cos(a) * rad).toFixed(1) + '%;--y:' + (52 + Math.sin(a) * rad * .9).toFixed(1) + '%;--s:' + ((sec ? 11 : 9) + Math.random() * (sec ? 11 : 9)).toFixed(1) + '%;--w:' + ((m.egg ? 1.4 : .3) + Math.random() * (sec ? .9 : .5)).toFixed(2) + 's;--d:' + (sec ? 1.1 : .85) + 's;--c:' + (sec ? 'hsl(' + Math.round(Math.random() * 360) + ' 100% 78%)' : (i % 3 ? '#fff' : '#ffe9a0'));
       fx.appendChild(e);
     }
   };
@@ -929,17 +934,18 @@ function shinyTile(m) {
   t.append(ball, cap);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, reduceFx = reduce;
   let f = 0, target = 0, last = 0, raf = 0;
+  const S = m.egg ? EGG : SHEET, from = m.egg ? .72 : .35;
   const paint = () => {
     halo.style.display = f > 0 ? 'none' : '';
-    sheet.style.backgroundPosition = (f % SHEET.cols / (SHEET.cols - 1) * 100) + '% ' + (Math.floor(f / SHEET.cols) / (SHEET.rows - 1) * 100) + '%';
-    const p = f / (SHEET.n - 1), e = p < .35 ? 0 : Math.min(1, (p - .35) / .65), k = 1 - Math.pow(1 - e, 3);
+    sheet.style.backgroundPosition = (f % S.cols / (S.cols - 1) * 100) + '% ' + (Math.floor(f / S.cols) / (S.rows - 1) * 100) + '%';
+    const p = f / (S.n - 1), e = p < from ? 0 : Math.min(1, (p - from) / (1 - from)), k = 1 - Math.pow(1 - e, 3);
     spr.style.opacity = k; spr.style.bottom = (24 + k * 20) + '%'; spr.style.transform = 'translateX(-50%) scale(' + (.35 + k * .85) + ')';
     if (m.secret) { star.style.opacity = k; star.style.bottom = (52 + k * 20) + '%'; star.style.transform = 'rotate(' + (k * 70) + 'deg) scale(' + (.4 + k * .7) + ')'; }
     glow.style.opacity = Math.sin(Math.min(1, p * 1.2) * Math.PI) * .9 * (p > .2 ? 1 : p / .2) + p * .25; glow.style.transform = 'translate(-50%,-50%) scale(' + (.3 + p * .9) + ')';
   };
-  const tick = (ts) => { if (ts - last >= SHEET.ms) { last = ts; f += f < target ? 1 : -1; paint(); } raf = f !== target ? requestAnimationFrame(tick) : 0; };
+  const tick = (ts) => { if (ts - last >= S.ms) { last = ts; f += f < target ? 1 : -1; paint(); } raf = f !== target ? requestAnimationFrame(tick) : 0; };
   const getPal = () => { if (!(m.dex in palCache) && spr.complete && spr.naturalWidth) palCache[m.dex] = spritePalette(spr) || false; return palCache[m.dex] || undefined; };
-  const go = (v) => { const was = target > 0; target = v ? SHEET.n - 1 : 0; if (v && !was) sparkle(); if (!v) fx.replaceChildren(); t.classList.toggle('open', !!v); if (v) shinyBgSet(t, getPal(), ball); else if (shinyBg.owner === t) shinyBgSet(null); if (reduce) { f = target; paint(); return; } if (!raf) raf = requestAnimationFrame(tick); };
+  const go = (v) => { const was = target > 0; target = v ? S.n - 1 : 0; if (v && !was) sparkle(); if (!v) fx.replaceChildren(); t.classList.toggle('open', !!v); if (v) shinyBgSet(t, getPal(), ball); else if (shinyBg.owner === t) shinyBgSet(null); if (reduce) { f = target; paint(); return; } if (!raf) raf = requestAnimationFrame(tick); };
   t.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') go(1); });
   t.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') go(0); });
   let ptype = 'mouse'; t.addEventListener('pointerdown', (e) => { ptype = e.pointerType || 'mouse'; });
@@ -954,7 +960,7 @@ function shinyFoot() {
   const L = (t, u) => { const a = mk('a', null, t); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
   const w = mk('div', 'sh-foot');
   const p1 = mk('p'); p1.append('Inspired by the ', L('synergymmo.com/shiny-showcase', 'https://synergymmo.com/shiny-showcase/'), ' on the Team Synergy site.');
-  const p2 = mk('p'); p2.append('3D model: ', L('"Pokeball (animated)"', 'https://skfb.ly/p9ZRM'), ' by Ahsan.Faraz, licensed under ', L('Creative Commons Attribution 4.0', 'http://creativecommons.org/licenses/by/4.0/'), '. Sprites from the ', L('PokeAPI sprites repository', 'https://github.com/PokeAPI/sprites'), '.');
+  const p2 = mk('p'); p2.append('3D model: ', L('"Pokeball (animated)"', 'https://skfb.ly/p9ZRM'), ' by Ahsan.Faraz, licensed under ', L('Creative Commons Attribution 4.0', 'http://creativecommons.org/licenses/by/4.0/'), '. Egg model: ', L('"Egg"', 'https://sketchfab.com/3d-models/egg-a1199201952e4e8f82f10b1a4ef37a6e'), ' by Potiko, Creative Commons Attribution, recolored. Sprites from the ', L('PokeAPI sprites repository', 'https://github.com/PokeAPI/sprites'), '.');
   w.append(p1, p2); return w;
 }
 function shinyHead(list, tiles) {
