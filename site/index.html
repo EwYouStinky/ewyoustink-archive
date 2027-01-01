@@ -575,11 +575,42 @@ function drawBadge(g, w, h) {
   g.fillStyle = '#c4243b'; g.beginPath(); if (g.roundRect) g.roundRect(x, y, bw, bh, bh / 2); else g.rect(x, y, bw, bh); g.fill();
   g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText('LIVE', x + px, y + bh / 2 + 1);
 }
+/* The diagonal NEW / LATEST sash on the newest stream: gold and pulsing for a week, then purple and still. */
+let tagKey = '', tagIdx = -1;
+function tagInfo(vi) {
+  if (mode !== 'vods') return null;
+  const key = VODS.length + ':' + (VODS[0] && VODS[0].id);
+  if (key !== tagKey) {
+    tagKey = key; tagIdx = -1; let best = 0;
+    VODS.forEach((v, i) => { const t = Date.parse(v.date); if (!v.placeholder && v.kind !== 'live' && t > best) { best = t; tagIdx = i; } });
+  }
+  if (vi !== tagIdx) return null;
+  return { kind: (Date.now() - Date.parse(VODS[vi].date)) < 7 * 864e5 ? 'new' : 'latest' };
+}
+function drawSash(g, w, h, kind, ph) {
+  const ca = .78, vw = Math.min(w, h * ca), vh = vw / ca, vx = (w - vw) / 2, vy = (h - vh) / 2, d = vw * .40, bh = vw * .115;
+  g.save(); g.beginPath(); g.rect(vx, vy, vw, vh); g.clip();
+  g.translate(vx + vw - d / 2, vy + d / 2); g.rotate(Math.PI / 4);
+  const L = d * Math.SQRT2 + bh * 2, gr = g.createLinearGradient(0, -bh / 2, 0, bh / 2);
+  if (kind === 'new') { const k = .5 + .5 * ph; gr.addColorStop(0, 'rgb(' + (255 - 20 * (1 - k)) + ',' + (226 - 30 * (1 - k)) + ',' + (130 - 40 * (1 - k)) + ')'); gr.addColorStop(1, 'rgb(' + (240 - 30 * (1 - k)) + ',' + (176 - 30 * (1 - k)) + ',' + (40) + ')'); g.shadowColor = 'rgba(255,216,107,' + (.35 + .55 * ph) + ')'; g.shadowBlur = bh * (.25 + .9 * ph); }
+  else { gr.addColorStop(0, '#9a7bff'); gr.addColorStop(1, '#5b3fd0'); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = bh * .3; }
+  g.fillStyle = gr; g.fillRect(-L / 2, -bh / 2, L, bh); g.shadowBlur = 0;
+  g.fillStyle = kind === 'new' ? '#17151f' : '#fff'; g.font = '700 ' + Math.round(bh * .56) + 'px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(kind === 'new' ? 'NEW' : 'LATEST', 0, bh * .04); g.restore();
+}
+const tagLive = new Set(); let tagLast = 0;
+const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tagPulse(now) {
+  if (calm || now - tagLast < 60 || !tagLive.size) return; tagLast = now;
+  const ph = .5 + .5 * Math.sin(now / 1000 * Math.PI * 2 / 1.6);
+  tagLive.forEach((e) => { const t = e.tag; t.g.drawImage(t.im, 0, 0, t.cv.width, t.cv.height); drawSash(t.g, t.cv.width, t.cv.height, 'new', ph); e.tex.needsUpdate = true; });
+}
 function badged(im) { const c = document.createElement('canvas'); c.width = im.naturalWidth || 640; c.height = im.naturalHeight || 360; const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height); drawBadge(g, c.width, c.height); return c; }
 function procCanvas(vi) {
   const c = document.createElement('canvas'); c.width = PW; c.height = PH; const g = c.getContext('2d');
   P[vi % 10](g, rng(1000 + vi * 77));
   const k = VODS[vi].kind;
+  { const ti = tagInfo(vi); if (ti) { g.save(); drawSash(g, PW, PH, ti.kind, .5); g.restore(); } }
   if (k === 'live') drawBadge(g, PW, PH);
   else if (!VODS[vi].placeholder) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, 150, 30); g.fillStyle = '#fff'; g.font = '500 15px "JetBrains Mono", monospace'; g.textBaseline = 'middle'; g.fillText((k === 'clip' ? 'CLIP ' : 'STRM ') + String(numOf(vi)).padStart(3, '0'), 12, 15); }
   return c;
@@ -591,7 +622,13 @@ function getTex(vi) {
   const v = VODS[vi];
   if (v.thumb) {
     const im = new Image(); im.crossOrigin = 'anonymous';
-    im.onload = () => { const t2 = new T.Texture(v.kind === 'live' ? badged(im) : im); t2.minFilter = T.LinearFilter; t2.generateMipmaps = false; t2.needsUpdate = true; e.tex.dispose(); e.tex = t2; e.asp = im.naturalWidth / im.naturalHeight; colCache.delete(vi); cards.forEach((c) => { if (c.vi === vi) setCardTex(c); }); };
+    im.onload = () => {
+      const ti = tagInfo(vi); let t2;
+      if (ti) {
+        const cv = document.createElement('canvas'); cv.width = im.naturalWidth || 640; cv.height = im.naturalHeight || 360; const g = cv.getContext('2d');
+        g.drawImage(im, 0, 0, cv.width, cv.height); drawSash(g, cv.width, cv.height, ti.kind, .5);
+        t2 = new T.CanvasTexture(cv); e.tag = ti.kind === 'new' ? { cv, g, im } : null; if (e.tag) tagLive.add(e);
+      } else t2 = new T.Texture(v.kind === 'live' ? badged(im) : im); t2.minFilter = T.LinearFilter; t2.generateMipmaps = false; t2.needsUpdate = true; tagLive.delete(e); if (ti && ti.kind === 'new') tagLive.add(e); e.tex.dispose(); e.tex = t2; e.asp = im.naturalWidth / im.naturalHeight; colCache.delete(vi); cards.forEach((c) => { if (c.vi === vi) setCardTex(c); }); };
     im.src = v.thumb;
   }
   return e;
@@ -1027,7 +1064,7 @@ function panelNode(kind) {
   } else {
     f.append(mk('h2', null, 'About'), mk('p', 'sub', 'This is the permanent home for every ' + channel + ' stream. Twitch deletes past broadcasts after a few weeks, so each one is saved here as soon as it ends, with its chat replay, and stays watchable for good.'), mk('p', 'sub', 'Browse by newest or most viewed, search by title or keyword, and open any stream to watch it with the chat scrolling in sync. The Code panel lists the projects behind the channel.'), mk('h3', 'subhead', 'How it works'));
     const g = mk('div', 'pgrid'); STEPS.forEach((st, k) => { const c = mk('div', 'pcard'); c.append(mk('span', 'step', String(k + 1).padStart(2, '0')), mk('b', null, st[0]), mk('p', null, st[1])); g.appendChild(c); }); f.appendChild(g);
-    const fn = mk('p', 'foot', 'Inspired by '); const a = mk('a', null, 'vods.itsmotch.com'); a.href = 'https://vods.itsmotch.com'; a.target = '_blank'; a.rel = 'noopener noreferrer'; fn.append(a, '.'); f.appendChild(fn);
+    const fn = mk('p', 'foot', 'Inspired by '); const a = mk('a', null, 'vods.itsmotch.com'); a.href = 'https://vods.itsmotch.com'; a.target = '_blank'; a.rel = 'noopener noreferrer'; fn.append(a, '. Input and ideas also from itsmotch.'); f.appendChild(fn);
   }
   return f;
 }
@@ -1073,7 +1110,7 @@ function syncChrome() {
 function setMode(m, vodId) {
   if (m === 'clips' && !CLIPS.length) { toast('NO CLIPS SAVED YET'); return; }
   closeAll();
-  if (m !== mode) { mode = m; VODS = m === 'clips' ? CLIPS : STREAMS; texCache.forEach((e) => e.tex.dispose()); texCache.clear(); colCache.clear(); }
+  if (m !== mode) { mode = m; VODS = m === 'clips' ? CLIPS : STREAMS; texCache.forEach((e) => e.tex.dispose()); texCache.clear(); tagLive.clear(); colCache.clear(); }
   clipVod = m === 'clips' && vodId ? vodId : '';
   resetFilters(); syncChrome(); blip(660);
 }
@@ -1134,6 +1171,7 @@ function scramble(txt) { return String(txt).replace(/\S/g, () => CHARS[Math.rand
 function render(now) {
   if (pnOpen) { last = now; requestAnimationFrame(render); return; }   /* the panel covers the canvas: skip the heavy WebGL passes */
   const dt = Math.min(.05, (now - last) / 1000); last = now; frame++;
+  if (!ovOpen) tagPulse(now);
   /* every card eases toward its slot like a CSS transition: quick off the mark, slow to settle */
   const glide = 1 - Math.exp(-dt * 7);   /* drag release only */
   gridMix += ((gridOn ? 1 : 0) - gridMix) * (1 - Math.pow(.88, dt * 60));

@@ -153,6 +153,7 @@
   "nick": "Oogly Boogly",
   "name": "Spiritomb",
   "dex": 442,
+  "egg": true,
   "method": "egg",
   "enc": 29450,
   "date": "2025-04-15",
