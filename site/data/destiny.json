@@ -2734,31 +2734,17 @@
   {
    "name": "Prophecy",
    "image": "/img/destiny_content/pgcr/dungeon_prophecy.jpg",
-   "clears": 66,
-   "full": 11,
-   "fastest": 1030.0,
+   "clears": 68,
+   "full": 13,
+   "fastest": 487.0,
    "flawless": 2,
    "solo": 3,
-   "duo": 4,
+   "duo": 6,
    "trio": 4,
    "master": 0,
    "first": "2020-10-24T01:43:29Z",
-   "last": "2026-06-13T17:27:33Z",
+   "last": "2027-01-02T04:44:16Z",
    "recent": [
-    {
-     "w": "2024-03-08",
-     "s": 209.0,
-     "b": false,
-     "f": false,
-     "n": 2
-    },
-    {
-     "w": "2024-03-08",
-     "s": 206.0,
-     "b": false,
-     "f": false,
-     "n": 2
-    },
     {
      "w": "2024-03-08",
      "s": 229.0,
@@ -2912,13 +2898,27 @@
      "b": true,
      "f": false,
      "n": 3
+    },
+    {
+     "w": "2027-01-02",
+     "s": 601.0,
+     "b": true,
+     "f": false,
+     "n": 2
+    },
+    {
+     "w": "2027-01-02",
+     "s": 487.0,
+     "b": true,
+     "f": false,
+     "n": 2
     }
    ],
    "diffs": [
     {
      "name": "Normal",
-     "clears": 61,
-     "fastest": 1038.0
+     "clears": 63,
+     "fastest": 487.0
     },
     {
      "name": "Eternity",
@@ -2942,7 +2942,7 @@
     "contest": false,
     "challenge": false
    },
-   "avg": 2571
+   "avg": 2259
   },
   {
    "name": "Duality",
@@ -4003,8 +4003,8 @@
  ],
  "totals": {
   "raid": 445,
-  "dungeon": 472,
-  "full": 287,
+  "dungeon": 474,
+  "full": 289,
   "flawless": 20
  },
  "timeline": [
@@ -4212,11 +4212,16 @@
    "m": "2026-10",
    "raid": 2,
    "dungeon": 0
+  },
+  {
+   "m": "2027-01",
+   "raid": 0,
+   "dungeon": 2
   }
  ],
  "player": {
   "name": "Stinky",
   "code": "1885"
  },
- "updated": "2026-12-25T06:48:28Z"
+ "updated": "2027-01-02T06:33:37Z"
 }
